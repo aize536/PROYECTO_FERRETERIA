@@ -1,0 +1,40 @@
+1. Requisitos previos
+Asegúrate de tener instalado en tu computadora:
+
+Node.js (versión 18 o superior recomendada). Puedes verificar si lo tienes escribiendo node -v en tu terminal.
+
+2. Crear el proyecto con Vite y React
+Abre tu terminal y ejecuta los siguientes comandos para inicializar un proyecto limpio con React y Vite:
+
+Bash
+# 1. Crear el proyecto (puedes cambiar "ferreteria-pos" por el nombre que prefieras)
+npm create vite@latest ferreteria-pos -- --template react
+
+# 2. Entrar a la carpeta del proyecto
+cd ferreteria-pos
+
+# 3. Instalar las dependencias básicas
+npm install
+3. Instalar dependencias adicionales (Iconos)
+El prototipo utiliza iconos de lucide-react. Instálalo ejecutando:
+
+Bash
+npm install lucide-react
+
+4. Reemplazar el código
+Abre la carpeta del proyecto en tu editor de código (por ejemplo, Visual Studio Code).
+
+Entra a la carpeta src.
+
+Reemplaza por completo el contenido del archivo App.jsx (o App.tsx si elegiste TypeScript) con el código que generamos para el POS de Fierro & Herramientas S.A.C..
+
+(Opcional) Puedes limpiar los estilos en App.css o index.css si deseas que Tailwind o los estilos por defecto no interfieran, aunque el código utiliza clases estándar y contenedores limpios.
+
+5. Ejecutar el servidor de desarrollo
+En la terminal (dentro de la carpeta de tu proyecto), ejecuta:
+
+Bash
+npm run dev
+La terminal te mostrará una dirección web local (por lo general http://localhost:5173).
+
+Haz clic en ese enlace o cópialo en tu navegador web favorito (Chrome, Edge, etc.) y podrás interactuar con todo el sistema POS, el inventario, los reportes y las exportaciones de manera local.

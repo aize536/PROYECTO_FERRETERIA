@@ -1,0 +1,21 @@
+# PostgreSQL para desarrollo local.
+# Al crear el contenedor por primera vez ejecuta los scripts de ./init en orden.
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: ferreteria-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ferreteria
+      POSTGRES_USER: ferreteria
+      POSTGRES_PASSWORD: ferreteria_dev
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ferreteria_datos:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  ferreteria_datos:

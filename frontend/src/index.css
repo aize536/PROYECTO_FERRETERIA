@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate-850: #172033;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-slate-950);
+  color: var(--color-slate-100);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* Printing: only the area marked as .zona-impresion is printed
+   (the open receipt or the current report). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .zona-impresion,
+  .zona-impresion * {
+    visibility: visible;
+  }
+  .zona-impresion {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+  /* White paper: the dark app background is never printed. */
+  html,
+  body,
+  #root {
+    background: #fff !important;
+  }
+  /* Keep the colors (and the ANULADO watermark) when printing or saving as PDF. */
+  .zona-impresion,
+  .zona-impresion * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

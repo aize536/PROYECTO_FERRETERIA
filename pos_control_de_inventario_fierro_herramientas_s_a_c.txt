@@ -1,0 +1,2028 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  ShoppingCart, 
+  Package, 
+  Receipt, 
+  Search, 
+  Plus, 
+  Minus, 
+  Trash2, 
+  CheckCircle, 
+  AlertTriangle, 
+  CreditCard, 
+  DollarSign, 
+  QrCode, 
+  User, 
+  Building2, 
+  Store, 
+  TrendingUp, 
+  BarChart3, 
+  Edit3, 
+  X, 
+  Check, 
+  Users, 
+  LogOut, 
+  Lock, 
+  Mail, 
+  KeyRound, 
+  ShieldCheck, 
+  UserPlus,
+  FileText,
+  Download,
+  Printer,
+  Calendar,
+  Layers,
+  PieChart,
+  ArrowUpRight,
+  RefreshCw
+} from 'lucide-react';
+
+// --- INITIAL DUMMY DATA ---
+const INITIAL_PRODUCTS = [
+  { id: 1, nombre: "Taladro eléctrico 650W", categoria: "Herramientas", unidad: "Unidad (und)", precio: 280.00, costo: 190.00, stock: 15, activo: true, icon: "🔧" },
+  { id: 2, nombre: "Martillo de acero 16oz", categoria: "Herramientas", unidad: "Unidad (und)", precio: 35.00, costo: 20.00, stock: 40, activo: true, icon: "🔨" },
+  { id: 3, nombre: "Cemento Portland Tipo I", categoria: "Construcción", unidad: "Bolsas", precio: 32.00, costo: 24.00, stock: 100, activo: true, icon: "🧱" },
+  { id: 4, nombre: "Pintura blanca 1 galón", categoria: "Pinturas", unidad: "Galones", precio: 85.00, costo: 55.00, stock: 8, activo: true, icon: "🎨" },
+  { id: 5, nombre: "Tubo PVC 1/2 pulgada (3m)", categoria: "Plomería", unidad: "Metros (m)", precio: 12.00, costo: 7.50, stock: 60, activo: true, icon: "🚰" },
+  { id: 6, nombre: "Llave inglesa ajustable 10\"", categoria: "Herramientas", unidad: "Unidad (und)", precio: 48.00, costo: 30.00, stock: 4, activo: true, icon: "🛠️" },
+  { id: 7, nombre: "Cable eléctrico 10m THW", categoria: "Electricidad", unidad: "Rollos", precio: 55.00, costo: 38.00, stock: 25, activo: true, icon: "⚡" },
+  { id: 8, nombre: "Clavos para madera 1 kg", categoria: "Construcción", unidad: "Kilos (kg)", precio: 18.00, costo: 11.00, stock: 2, activo: false, icon: "📍" },
+  { id: 9, nombre: "Cinta Aislante 20m", categoria: "Electricidad", unidad: "Unidad (und)", precio: 8.50, costo: 4.00, stock: 45, activo: true, icon: "🔌" },
+  { id: 10, nombre: "Brocha 3 pulgadas", categoria: "Pinturas", unidad: "Unidad (und)", precio: 15.00, costo: 9.00, stock: 18, activo: true, icon: "🖌️" }
+];
+
+const INITIAL_CLIENTS = [
+  { id: 1, tipoDoc: "DNI", numDoc: "45892011", nombre: "Carlos Pérez Morales", telefono: "987654321", direccion: "Av. Próceres 123, Santa Anita", email: "cperez@gmail.com" },
+  { id: 2, tipoDoc: "RUC", numDoc: "20601234567", nombre: "Constructora Las Torres S.A.C.", telefono: "014567890", direccion: "Av. La Molina 450, Ate", email: "contacto@lastorres.pe" },
+  { id: 3, tipoDoc: "DNI", numDoc: "71234567", nombre: "María Torres Gómez", telefono: "912345678", direccion: "Calle Los Pinos 789, La Molina", email: "mtorres@hotmail.com" },
+  { id: 4, tipoDoc: "RUC", numDoc: "20109876543", nombre: "Ferretería & Servicios El Roble E.I.R.L.", telefono: "944556677", direccion: "Jr. Huánuco 542, Lima Cercado", email: "ventas@elroble.pe" }
+];
+
+const INITIAL_SALES = [
+  { 
+    id: "1001", 
+    fechaISO: "2026-11-01", 
+    fecha: "01/11/2026 10:30 AM", 
+    cliente: "Carlos Pérez Morales (DNI: 45892011)", 
+    tipoComprobante: "Boleta",
+    metodoPago: "Efectivo",
+    estado: "Pagada", 
+    total: 665.00,
+    igv: 101.44,
+    items: [
+      { id: 1, nombre: "Taladro eléctrico 650W", unidad: "Unidad (und)", cantidad: 2, precio: 280.00 },
+      { id: 2, nombre: "Martillo de acero 16oz", unidad: "Unidad (und)", cantidad: 3, precio: 35.00 }
+    ]
+  },
+  { 
+    id: "1002", 
+    fechaISO: "2026-11-03", 
+    fecha: "03/11/2026 02:15 PM", 
+    cliente: "Constructora Las Torres S.A.C. (RUC: 20601234567)", 
+    tipoComprobante: "Factura",
+    metodoPago: "Yape/Plin",
+    estado: "Pagada", 
+    total: 380.00,
+    igv: 57.97,
+    items: [
+      { id: 4, nombre: "Pintura blanca 1 galón", unidad: "Galones", cantidad: 4, precio: 85.00 },
+      { id: 6, nombre: "Llave inglesa ajustable 10\"", unidad: "Unidad (und)", cantidad: 1, precio: 40.00 }
+    ]
+  },
+  { 
+    id: "1003", 
+    fechaISO: "2026-11-05", 
+    fecha: "05/11/2026 11:00 AM", 
+    cliente: "Ferretería & Servicios El Roble E.I.R.L. (RUC: 20109876543)", 
+    tipoComprobante: "Factura",
+    metodoPago: "Tarjeta",
+    estado: "Pagada", 
+    total: 960.00,
+    igv: 146.44,
+    items: [
+      { id: 3, nombre: "Cemento Portland Tipo I", unidad: "Bolsas", cantidad: 30, precio: 32.00 }
+    ]
+  }
+];
+
+const UNITS_OF_MEASURE = [
+  "Unidad (und)",
+  "Metros (m)",
+  "Rollos",
+  "Kilos (kg)",
+  "Bolsas",
+  "Galones",
+  "Cajas",
+  "Pies"
+];
+
+export default function App() {
+  // --- AUTHENTICATION STATE ---
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loginEmail, setLoginEmail] = useState('caja@ferreteria.pe');
+  const [loginPassword, setLoginPassword] = useState('123456');
+  const [authError, setAuthError] = useState('');
+  
+  // Forgot Password Modal
+  const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoverySent, setRecoverySent] = useState(false);
+
+  // --- NAVIGATION STATE ---
+  const [activeTab, setActiveTab] = useState('pos'); // 'pos' | 'inventory' | 'clients' | 'reports'
+
+  // --- APPLICATION DATA STATES ---
+  const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  const [clients, setClients] = useState(INITIAL_CLIENTS);
+  const [salesHistory, setSalesHistory] = useState(INITIAL_SALES);
+
+  // --- POS STATE ---
+  const [cart, setCart] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Todas');
+  
+  // Client selection & search in POS
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [posClientSearch, setPosClientSearch] = useState('');
+  const [showClientDropdown, setShowClientDropdown] = useState(false);
+  
+  // Fiscal Rules
+  const [docType, setDocType] = useState('Boleta'); // 'Boleta' | 'Factura'
+  const [paymentMethod, setPaymentMethod] = useState('Efectivo');
+  const [cashAmount, setCashAmount] = useState('');
+  const [activeReceipt, setActiveReceipt] = useState(null);
+
+  // --- REPORTING STATE ---
+  const [reportTab, setReportTab] = useState('sales'); // 'sales' | 'inventory' | 'top'
+  const [startDate, setStartDate] = useState('2026-11-01');
+  const [endDate, setEndDate] = useState('2026-11-30');
+
+  // --- INVENTORY MODAL STATE ---
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [productForm, setProductForm] = useState({
+    nombre: '',
+    categoria: 'Herramientas',
+    unidad: 'Unidad (und)',
+    precio: '',
+    costo: '',
+    stock: '',
+    activo: true,
+    icon: '🔧'
+  });
+
+  // --- CLIENT MODAL STATE ---
+  const [isClientModalOpen, setIsClientModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [clientSearchQuery, setClientSearchQuery] = useState('');
+  const [clientForm, setClientForm] = useState({
+    tipoDoc: 'DNI',
+    numDoc: '',
+    nombre: '',
+    telefono: '',
+    direccion: '',
+    email: ''
+  });
+
+  const categories = ['Todas', 'Herramientas', 'Construcción', 'Pinturas', 'Plomería', 'Electricidad'];
+
+  // --- AUTH ACTIONS ---
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (loginEmail === 'caja@ferreteria.pe' && loginPassword === '123456') {
+      setIsAuthenticated(true);
+      setCurrentUser({ name: 'Christopher Montes', role: 'Cajero Principal', email: loginEmail });
+      setAuthError('');
+    } else {
+      setAuthError('Correo o contraseña incorrectos. (Usa: caja@ferreteria.pe / 123456)');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+    setLoginPassword('');
+    setActiveTab('pos');
+  };
+
+  const handleForgotPassword = (e) => {
+    e.preventDefault();
+    if (recoveryEmail) {
+      setRecoverySent(true);
+      setTimeout(() => {
+        setRecoverySent(false);
+        setIsForgotModalOpen(false);
+        setRecoveryEmail('');
+      }, 2500);
+    }
+  };
+
+  // --- FISCAL & CLIENT SWITCHING LOGIC ---
+  const handleDocTypeChange = (newDocType) => {
+    setDocType(newDocType);
+    if (newDocType === 'Factura') {
+      if (selectedClient && selectedClient.tipoDoc !== 'RUC') {
+        setSelectedClient(null);
+        setPosClientSearch('');
+      }
+    }
+  };
+
+  const posClientSuggestions = useMemo(() => {
+    if (!posClientSearch.trim()) return [];
+    const query = posClientSearch.toLowerCase();
+    return clients.filter(c => {
+      const matchesSearch = c.nombre.toLowerCase().includes(query) || c.numDoc.includes(query);
+      if (docType === 'Factura') {
+        return matchesSearch && c.tipoDoc === 'RUC';
+      }
+      return matchesSearch;
+    });
+  }, [clients, posClientSearch, docType]);
+
+  const selectPosClient = (client) => {
+    setSelectedClient(client);
+    setPosClientSearch(`${client.nombre} (${client.tipoDoc}: ${client.numDoc})`);
+    setShowClientDropdown(false);
+  };
+
+  const clearSelectedClient = () => {
+    setSelectedClient(null);
+    setPosClientSearch('');
+  };
+
+  // --- POS CALCULATIONS ---
+  const cartSubtotal = useMemo(() => {
+    return cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  }, [cart]);
+
+  const cartIgv = useMemo(() => cartSubtotal * 0.18, [cartSubtotal]);
+  const cartTotal = useMemo(() => cartSubtotal + cartIgv, [cartSubtotal]);
+  const cashChange = useMemo(() => {
+    const cash = parseFloat(cashAmount) || 0;
+    return cash >= cartTotal ? cash - cartTotal : 0;
+  }, [cashAmount, cartTotal]);
+
+  const filteredProductsPOS = useMemo(() => {
+    return products.filter(p => {
+      const matchesSearch = p.nombre.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            p.id.toString().includes(searchQuery);
+      const matchesCat = selectedCategory === 'Todas' || p.categoria === selectedCategory;
+      return matchesSearch && matchesCat && p.activo;
+    });
+  }, [products, searchQuery, selectedCategory]);
+
+  const filteredClients = useMemo(() => {
+    return clients.filter(c => 
+      c.nombre.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
+      c.numDoc.includes(clientSearchQuery)
+    );
+  }, [clients, clientSearchQuery]);
+
+  // --- CART ACTIONS ---
+  const addToCart = (product) => {
+    if (product.stock <= 0) return;
+    setCart(prevCart => {
+      const existing = prevCart.find(item => item.id === product.id);
+      if (existing) {
+        if (existing.cantidad >= product.stock) return prevCart;
+        return prevCart.map(item =>
+          item.id === product.id ? { ...item, cantidad: item.cantidad + 1 } : item
+        );
+      }
+      return [...prevCart, { ...product, cantidad: 1 }];
+    });
+  };
+
+  const updateCartQty = (id, delta) => {
+    setCart(prevCart => {
+      return prevCart.map(item => {
+        if (item.id === id) {
+          const productInStock = products.find(p => p.id === id);
+          const newQty = item.cantidad + delta;
+          if (newQty <= 0) return null;
+          if (productInStock && newQty > productInStock.stock) return item;
+          return { ...item, cantidad: newQty };
+        }
+        return item;
+      }).filter(Boolean);
+    });
+  };
+
+  const removeFromCart = (id) => {
+    setCart(prevCart => prevCart.filter(item => item.id !== id));
+  };
+
+  const clearCart = () => {
+    setCart([]);
+    setCashAmount('');
+    setSelectedClient(null);
+    setPosClientSearch('');
+  };
+
+  // --- CHECKOUT TRANSACTION ---
+  const handleCheckout = () => {
+    if (cart.length === 0) return;
+
+    if (docType === 'Factura') {
+      if (!selectedClient || selectedClient.tipoDoc !== 'RUC') {
+        alert("⚠️ REGLA FISCAL PERUANA:\nLas Facturas requieren obligatoriamente un cliente registrado con RUC (11 dígitos).");
+        return;
+      }
+    }
+
+    if (paymentMethod === 'Efectivo' && (parseFloat(cashAmount) < cartTotal || !cashAmount)) {
+      alert("Ingrese un monto de efectivo válido mayor o igual al total de la compra.");
+      return;
+    }
+
+    const clientNameStr = selectedClient 
+      ? `${selectedClient.nombre} (${selectedClient.tipoDoc}: ${selectedClient.numDoc})`
+      : 'Público General';
+
+    const now = new Date();
+    const isoDate = now.toISOString().split('T')[0];
+
+    const newSale = {
+      id: Date.now().toString().slice(-4),
+      fechaISO: isoDate,
+      fecha: now.toLocaleString('es-PE'),
+      cliente: clientNameStr,
+      tipoComprobante: docType,
+      metodoPago: paymentMethod,
+      estado: 'Pagada',
+      total: cartTotal,
+      igv: cartIgv,
+      items: cart.map(i => ({ id: i.id, nombre: i.nombre, unidad: i.unidad, cantidad: i.cantidad, precio: i.precio }))
+    };
+
+    setProducts(prevProducts =>
+      prevProducts.map(p => {
+        const cartItem = cart.find(ci => ci.id === p.id);
+        if (cartItem) {
+          const updatedStock = p.stock - cartItem.cantidad;
+          return {
+            ...p,
+            stock: updatedStock,
+            activo: updatedStock > 0 ? p.activo : false
+          };
+        }
+        return p;
+      })
+    );
+
+    setSalesHistory([newSale, ...salesHistory]);
+
+    setActiveReceipt({
+      ...newSale,
+      subtotal: cartSubtotal,
+      igv: cartIgv,
+      pagoCon: paymentMethod === 'Efectivo' ? parseFloat(cashAmount) : cartTotal,
+      vuelto: paymentMethod === 'Efectivo' ? cashChange : 0
+    });
+
+    clearCart();
+  };
+
+  // --- INVENTORY MODAL ACTIONS ---
+  const openModalForNewProduct = () => {
+    setEditingProduct(null);
+    setProductForm({
+      nombre: '',
+      categoria: 'Herramientas',
+      unidad: 'Unidad (und)',
+      precio: '',
+      costo: '',
+      stock: '',
+      activo: true,
+      icon: '📦'
+    });
+    setIsModalOpen(true);
+  };
+
+  const openModalForEditProduct = (product) => {
+    setEditingProduct(product);
+    setProductForm({ ...product });
+    setIsModalOpen(true);
+  };
+
+  const handleSaveProduct = (e) => {
+    e.preventDefault();
+    if (!productForm.nombre || !productForm.precio || !productForm.stock) return;
+
+    const numPrecio = parseFloat(productForm.precio);
+    const numCosto = parseFloat(productForm.costo) || numPrecio * 0.65;
+    const numStock = parseInt(productForm.stock, 10);
+
+    if (editingProduct) {
+      setProducts(products.map(p => p.id === editingProduct.id ? {
+        ...productForm,
+        precio: numPrecio,
+        costo: numCosto,
+        stock: numStock,
+        activo: numStock > 0 ? productForm.activo : false
+      } : p));
+    } else {
+      const newProd = {
+        ...productForm,
+        id: Date.now(),
+        precio: numPrecio,
+        costo: numCosto,
+        stock: numStock,
+        activo: numStock > 0
+      };
+      setProducts([...products, newProd]);
+    }
+
+    setIsModalOpen(false);
+  };
+
+  const toggleProductStatus = (id) => {
+    setProducts(products.map(p => p.id === id ? { ...p, activo: !p.activo } : p));
+  };
+
+  // --- CLIENT MANAGEMENT ACTIONS ---
+  const openModalForNewClient = () => {
+    setEditingClient(null);
+    setClientForm({
+      tipoDoc: 'DNI',
+      numDoc: '',
+      nombre: '',
+      telefono: '',
+      direccion: '',
+      email: ''
+    });
+    setIsClientModalOpen(true);
+  };
+
+  const openModalForEditClient = (client) => {
+    setEditingClient(client);
+    setClientForm({ ...client });
+    setIsClientModalOpen(true);
+  };
+
+  const handleSaveClient = (e) => {
+    e.preventDefault();
+    if (!clientForm.nombre || !clientForm.numDoc) return;
+
+    if (clientForm.tipoDoc === 'DNI' && clientForm.numDoc.length !== 8) {
+      alert("El DNI debe contener exactamente 8 dígitos.");
+      return;
+    }
+    if (clientForm.tipoDoc === 'RUC' && clientForm.numDoc.length !== 11) {
+      alert("El RUC debe contener exactamente 11 dígitos.");
+      return;
+    }
+
+    if (editingClient) {
+      setClients(clients.map(c => c.id === editingClient.id ? { ...clientForm, id: editingClient.id } : c));
+    } else {
+      setClients([...clients, { ...clientForm, id: Date.now() }]);
+    }
+    setIsClientModalOpen(false);
+  };
+
+  const deleteClient = (id) => {
+    setClients(clients.filter(c => c.id !== id));
+    if (selectedClient && selectedClient.id === id) {
+      clearSelectedClient();
+    }
+  };
+
+  // --- REPORTING & EXPORTATION LOGIC ---
+  const filteredSalesForReport = useMemo(() => {
+    return salesHistory.filter(s => {
+      const saleDate = s.fechaISO || '2026-11-01';
+      return saleDate >= startDate && saleDate <= endDate;
+    });
+  }, [salesHistory, startDate, endDate]);
+
+  const reportMetrics = useMemo(() => {
+    const totalSales = filteredSalesForReport.reduce((acc, s) => acc + s.total, 0);
+    const totalIgv = filteredSalesForReport.reduce((acc, s) => acc + (s.igv || s.total * 0.18 / 1.18), 0);
+    
+    const boletas = filteredSalesForReport.filter(s => s.tipoComprobante === 'Boleta');
+    const facturas = filteredSalesForReport.filter(s => s.tipoComprobante === 'Factura');
+    
+    const efectivoTotal = filteredSalesForReport.filter(s => s.metodoPago === 'Efectivo').reduce((acc, s) => acc + s.total, 0);
+    const yapeTotal = filteredSalesForReport.filter(s => s.metodoPago === 'Yape/Plin').reduce((acc, s) => acc + s.total, 0);
+    const tarjetaTotal = filteredSalesForReport.filter(s => s.metodoPago === 'Tarjeta').reduce((acc, s) => acc + s.total, 0);
+
+    return {
+      totalSales,
+      totalIgv,
+      boletasCount: boletas.length,
+      boletasTotal: boletas.reduce((acc, s) => acc + s.total, 0),
+      facturasCount: facturas.length,
+      facturasTotal: facturas.reduce((acc, s) => acc + s.total, 0),
+      efectivoTotal,
+      yapeTotal,
+      tarjetaTotal
+    };
+  }, [filteredSalesForReport]);
+
+  const inventoryReport = useMemo(() => {
+    const totalValorCosto = products.reduce((acc, p) => acc + ((p.costo || p.precio * 0.65) * p.stock), 0);
+    const totalValorVenta = products.reduce((acc, p) => acc + (p.precio * p.stock), 0);
+    const lowStockItems = products.filter(p => p.stock <= 5);
+    const totalItemsCount = products.reduce((acc, p) => acc + p.stock, 0);
+
+    return {
+      totalValorCosto,
+      totalValorVenta,
+      lowStockItems,
+      totalItemsCount
+    };
+  }, [products]);
+
+  const topSellingProducts = useMemo(() => {
+    const counts = {};
+    filteredSalesForReport.forEach(sale => {
+      sale.items.forEach(item => {
+        if (!counts[item.nombre]) {
+          counts[item.nombre] = { nombre: item.nombre, unidad: item.unidad, cantidad: 0, total: 0 };
+        }
+        counts[item.nombre].cantidad += item.cantidad;
+        counts[item.nombre].total += item.cantidad * item.precio;
+      });
+    });
+    return Object.values(counts).sort((a, b) => b.cantidad - a.cantidad).slice(0, 5);
+  }, [filteredSalesForReport]);
+
+  // Export to Excel / CSV Download
+  const handleExportCSV = () => {
+    let csvContent = "data:text/csv;charset=utf-8,";
+    csvContent += "ID Venta,Fecha,Cliente,Tipo Comprobante,Metodo Pago,IGV (S/),Total (S/)\n";
+
+    filteredSalesForReport.forEach(s => {
+      const cleanClient = `"${s.cliente.replace(/"/g, '""')}"`;
+      csvContent += `${s.id},${s.fecha},${cleanClient},${s.tipoComprobante},${s.metodoPago},${(s.igv || 0).toFixed(2)},${s.total.toFixed(2)}\n`;
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Reporte_Ventas_Fierro_${startDate}_a_${endDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handlePrintPDF = () => {
+    window.print();
+  };
+
+  // =========================================================
+  // VIEW: LOGIN SCREEN (IF NOT AUTHENTICATED)
+  // =========================================================
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 font-sans relative overflow-hidden">
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 relative z-10">
+          <div className="text-center space-y-2">
+            <div className="inline-flex bg-orange-500 p-3 rounded-2xl text-slate-950 font-bold shadow-lg shadow-orange-500/20 mb-2">
+              <Store className="w-8 h-8" />
+            </div>
+            <h1 className="text-xl font-extrabold text-orange-400 tracking-wide">FIERRO & HERRAMIENTAS S.A.C.</h1>
+            <p className="text-xs text-slate-400">Sistema POS & Control de Inventarios</p>
+          </div>
+
+          {authError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1.5">Correo Electrónico / Usuario</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+                  placeholder="usuario@ferreteria.pe"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1.5">Contraseña</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px]">
+              <label className="flex items-center space-x-2 text-slate-400 cursor-pointer">
+                <input type="checkbox" defaultChecked className="rounded border-slate-800 text-orange-500 focus:ring-0" />
+                <span>Recordar sesión</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsForgotModalOpen(true)}
+                className="text-orange-400 hover:underline font-medium"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold rounded-xl shadow-lg shadow-orange-500/20 transition-all flex items-center justify-center space-x-2 text-sm"
+            >
+              <ShieldCheck className="w-5 h-5" />
+              <span>INICIAR SESIÓN</span>
+            </button>
+          </form>
+
+          <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 space-y-1">
+            <span className="font-bold text-slate-200">Acceso Demo:</span>
+            <div className="flex justify-between font-mono text-[10px]">
+              <span>Email: caja@ferreteria.pe</span>
+              <span>Pass: 123456</span>
+            </div>
+          </div>
+        </div>
+
+        {/* FORGOT PASSWORD MODAL */}
+        {isForgotModalOpen && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-6 space-y-4 relative">
+              <button 
+                onClick={() => setIsForgotModalOpen(false)}
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="text-center space-y-1">
+                <div className="p-3 bg-orange-500/10 text-orange-400 rounded-full w-12 h-12 mx-auto flex items-center justify-center mb-2">
+                  <KeyRound className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-slate-100 text-sm">Recuperar Contraseña</h3>
+                <p className="text-xs text-slate-400">Ingresa tu correo registrado para enviar el enlace.</p>
+              </div>
+
+              {recoverySent ? (
+                <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs rounded-xl text-center space-y-1">
+                  <CheckCircle className="w-6 h-6 mx-auto mb-1" />
+                  <p className="font-bold">¡Correo Enviado!</p>
+                  <p className="text-[11px]">Revisa tu bandeja de entrada para restablecer tu contraseña.</p>
+                </div>
+              ) : (
+                <form onSubmit={handleForgotPassword} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Correo Electrónico</label>
+                    <input
+                      type="email"
+                      required
+                      value={recoveryEmail}
+                      onChange={(e) => setRecoveryEmail(e.target.value)}
+                      placeholder="usuario@ferreteria.pe"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold rounded-xl shadow-lg transition-all"
+                  >
+                    Enviar Enlace de Recuperación
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================
+  // MAIN DASHBOARD (AUTHENTICATED)
+  // =========================================================
+  return (
+    <div className="flex h-screen bg-slate-950 text-slate-100 font-sans overflow-hidden">
+
+      {/* SIDEBAR NAVIGATION */}
+      <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0">
+        <div>
+          <div className="p-4 border-b border-slate-800 flex items-center space-x-3">
+            <div className="bg-orange-500 p-2.5 rounded-xl text-slate-950 font-bold shadow-lg shadow-orange-500/20">
+              <Store className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="font-bold text-sm tracking-wide text-orange-400">FIERRO & HERRAMIENTAS</h1>
+              <span className="text-xs text-slate-400 font-mono">S.A.C. · POS v3.2</span>
+            </div>
+          </div>
+
+          <nav className="p-3 space-y-1.5">
+            <button
+              onClick={() => setActiveTab('pos')}
+              className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all ${
+                activeTab === 'pos'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <ShoppingCart className="w-5 h-5" />
+              <span>Punto de Venta (POS)</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('inventory')}
+              className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all ${
+                activeTab === 'inventory'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <Package className="w-5 h-5" />
+              <span>Inventario / Productos</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('clients')}
+              className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all ${
+                activeTab === 'clients'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <Users className="w-5 h-5" />
+              <span>Clientes ({clients.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('reports')}
+              className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all ${
+                activeTab === 'reports'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <BarChart3 className="w-5 h-5" />
+              <span>Reportes & Exportación</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="p-3 m-3 bg-slate-950/70 rounded-xl border border-slate-800 text-xs space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="flex items-center space-x-1.5">
+                <User className="w-3.5 h-3.5 text-orange-400" />
+                <span className="font-semibold text-slate-200">{currentUser?.name}</span>
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-500 pl-5">{currentUser?.role}</p>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar Sesión</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* MAIN VIEW CONTENT AREA */}
+      <main className="flex-1 flex flex-col h-full bg-slate-950 overflow-hidden">
+
+        {/* VIEW 1: PUNTO DE VENTA (POS) */}
+        {activeTab === 'pos' && (
+          <div className="flex flex-1 h-full overflow-hidden">
+            
+            {/* Catalog & Products (Left Column) */}
+            <div className="flex-1 flex flex-col h-full border-r border-slate-800 bg-slate-950/50 p-4 space-y-4 overflow-hidden">
+              
+              {/* Search Bar & Category Filters */}
+              <div className="space-y-3">
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Buscar producto por nombre o ID..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                  />
+                  {searchQuery && (
+                    <button 
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Categories Pills */}
+                <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
+                  {categories.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                        selectedCategory === cat
+                          ? 'bg-orange-500 text-slate-950 font-bold shadow-md shadow-orange-500/20'
+                          : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Products Grid */}
+              <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 content-start">
+                {filteredProductsPOS.map(product => {
+                  const isLowStock = product.stock > 0 && product.stock <= 5;
+                  const isOutOfStock = product.stock === 0;
+                  const cartQty = cart.find(i => i.id === product.id)?.cantidad || 0;
+
+                  return (
+                    <button
+                      key={product.id}
+                      onClick={() => addToCart(product)}
+                      disabled={isOutOfStock}
+                      className={`relative flex flex-col justify-between p-3.5 rounded-xl border text-left transition-all group ${
+                        isOutOfStock 
+                          ? 'bg-slate-900/40 border-slate-800/50 opacity-50 cursor-not-allowed'
+                          : 'bg-slate-900 border-slate-800 hover:border-blue-500/50 hover:bg-slate-850'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between w-full mb-2">
+                        <span className="text-2xl p-1.5 bg-slate-950 rounded-lg border border-slate-800/80">
+                          {product.icon}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          isOutOfStock 
+                            ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' 
+                            : isLowStock 
+                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' 
+                              : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        }`}>
+                          {isOutOfStock ? 'Agotado' : `Stock: ${product.stock}`}
+                        </span>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">
+                            {product.categoria}
+                          </span>
+                          <span className="text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20 font-medium">
+                            {product.unidad}
+                          </span>
+                        </div>
+                        <h4 className="text-xs font-semibold text-slate-200 line-clamp-2 mt-1 group-hover:text-blue-400 transition-colors">
+                          {product.nombre}
+                        </h4>
+                      </div>
+
+                      <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-800/60 w-full">
+                        <span className="text-sm font-bold text-emerald-400 font-mono">
+                          S/ {product.precio.toFixed(2)}
+                        </span>
+                        {cartQty > 0 && (
+                          <span className="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                            {cartQty} en carrito
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Ticket / Cart Sidebar (Right Column) */}
+            <div className="w-96 bg-slate-900 border-l border-slate-800 flex flex-col h-full shrink-0">
+              
+              <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+                <div className="flex items-center space-x-2">
+                  <ShoppingCart className="w-5 h-5 text-blue-400" />
+                  <h2 className="font-bold text-sm text-slate-100">Ticket de Venta</h2>
+                </div>
+                {cart.length > 0 && (
+                  <button
+                    onClick={clearCart}
+                    className="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors"
+                  >
+                    Vaciar
+                  </button>
+                )}
+              </div>
+
+              {/* Document Selection & Dynamic Client Auto-Complete */}
+              <div className="p-3 bg-slate-950/60 border-b border-slate-800 space-y-3">
+                {/* Comprobante Toggle */}
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">Tipo de Comprobante:</label>
+                  <div className="flex rounded-lg bg-slate-900 p-1 border border-slate-800 text-xs font-medium">
+                    <button
+                      onClick={() => handleDocTypeChange('Boleta')}
+                      className={`flex-1 py-1.5 rounded-md transition-all flex items-center justify-center space-x-1 ${
+                        docType === 'Boleta' ? 'bg-blue-600 text-white font-bold shadow' : 'text-slate-400'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>BOLETA</span>
+                    </button>
+                    <button
+                      onClick={() => handleDocTypeChange('Factura')}
+                      className={`flex-1 py-1.5 rounded-md transition-all flex items-center justify-center space-x-1 ${
+                        docType === 'Factura' ? 'bg-purple-600 text-white font-bold shadow' : 'text-slate-400'
+                      }`}
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>FACTURA</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Fiscal Rule Warning for Factura */}
+                {docType === 'Factura' && (!selectedClient || selectedClient.tipoDoc !== 'RUC') && (
+                  <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-start space-x-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>Factura requiere obligatoriamente un cliente con **RUC (11 dígitos)**.</span>
+                  </div>
+                )}
+
+                {/* Dynamic Client Search & Auto-complete */}
+                <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl space-y-2 relative">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-300 font-semibold flex items-center space-x-1">
+                      <User className="w-3.5 h-3.5 text-orange-400" />
+                      <span>Cliente {docType === 'Factura' ? '(Solo RUC)' : ''}:</span>
+                    </span>
+                    <button
+                      onClick={() => setActiveTab('clients')}
+                      className="text-[11px] text-orange-400 hover:underline flex items-center space-x-1"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      <span>+ Nuevo</span>
+                    </button>
+                  </div>
+
+                  {/* Input Search Field */}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder={docType === 'Factura' ? "Buscar por RUC o Razón Social..." : "Escriba Nombre, DNI o RUC..."}
+                      value={posClientSearch}
+                      onChange={(e) => {
+                        setPosClientSearch(e.target.value);
+                        setShowClientDropdown(true);
+                        if (selectedClient) setSelectedClient(null);
+                      }}
+                      onFocus={() => setShowClientDropdown(true)}
+                      className="w-full pl-8 pr-7 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    />
+                    {posClientSearch && (
+                      <button
+                        onClick={clearSelectedClient}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Auto-Complete Suggestions Dropdown */}
+                  {showClientDropdown && posClientSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-48 overflow-y-auto divide-y divide-slate-800">
+                      {posClientSuggestions.map(client => (
+                        <button
+                          key={client.id}
+                          onClick={() => selectPosClient(client)}
+                          className="w-full text-left p-2 hover:bg-slate-800 transition-colors flex items-center justify-between text-xs"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-200">{client.nombre}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">
+                              {client.tipoDoc}: {client.numDoc}
+                            </div>
+                          </div>
+                          <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                            client.tipoDoc === 'RUC' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+                          }`}>
+                            {client.tipoDoc}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Active Selected Client Badge */}
+                  {selectedClient ? (
+                    <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-bold text-emerald-300">{selectedClient.nombre}</span>
+                        <p className="text-[10px] text-slate-400 font-mono">{selectedClient.tipoDoc}: {selectedClient.numDoc}</p>
+                      </div>
+                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    </div>
+                  ) : (
+                    docType === 'Boleta' && (
+                      <div className="text-[10px] text-slate-400 flex items-center space-x-1 italic">
+                        <span>Sin selección se emitirá a **Público General**.</span>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {/* Cart Items List */}
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                {cart.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500 space-y-2">
+                    <ShoppingCart className="w-10 h-10 stroke-1 text-slate-600" />
+                    <p className="text-xs">El carrito está vacío.<br />Seleccione productos del catálogo.</p>
+                  </div>
+                ) : (
+                  cart.map(item => (
+                    <div key={item.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                      <div className="flex-1 pr-2">
+                        <div className="flex items-center space-x-1.5">
+                          <h5 className="font-semibold text-slate-200 line-clamp-1">{item.nombre}</h5>
+                          <span className="text-[9px] text-slate-400 bg-slate-900 px-1 rounded border border-slate-800">
+                            {item.unidad}
+                          </span>
+                        </div>
+                        <div className="text-slate-400 font-mono text-[11px] mt-0.5">
+                          S/ {item.precio.toFixed(2)} x {item.cantidad} = <span className="text-slate-200 font-bold">S/ {(item.precio * item.cantidad).toFixed(2)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          onClick={() => updateCartQty(item.id, -1)}
+                          className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="w-5 text-center font-bold text-slate-100 font-mono">{item.cantidad}</span>
+                        <button
+                          onClick={() => updateCartQty(item.id, 1)}
+                          className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="p-1 rounded text-rose-400 hover:bg-rose-500/10 ml-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Payment & Totals Footer */}
+              <div className="p-4 bg-slate-950 border-t border-slate-800 space-y-3">
+                <div className="space-y-1 text-xs font-mono">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Subtotal:</span>
+                    <span>S/ {cartSubtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>IGV (18%):</span>
+                    <span>S/ {cartIgv.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold text-slate-100 pt-1 border-t border-slate-800">
+                    <span>TOTAL COMPRA:</span>
+                    <span className="text-emerald-400 text-base">S/ {cartTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-400">Método de Pago:</span>
+                  <div className="grid grid-cols-3 gap-1.5 text-xs">
+                    <button
+                      onClick={() => setPaymentMethod('Efectivo')}
+                      className={`flex items-center justify-center space-x-1 py-1.5 rounded-lg border font-medium transition-all ${
+                        paymentMethod === 'Efectivo' 
+                          ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400' 
+                          : 'border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <DollarSign className="w-3.5 h-3.5" />
+                      <span>Efectivo</span>
+                    </button>
+                    <button
+                      onClick={() => setPaymentMethod('Yape/Plin')}
+                      className={`flex items-center justify-center space-x-1 py-1.5 rounded-lg border font-medium transition-all ${
+                        paymentMethod === 'Yape/Plin' 
+                          ? 'border-purple-500 bg-purple-500/10 text-purple-400' 
+                          : 'border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>Yape/Plin</span>
+                    </button>
+                    <button
+                      onClick={() => setPaymentMethod('Tarjeta')}
+                      className={`flex items-center justify-center space-x-1 py-1.5 rounded-lg border font-medium transition-all ${
+                        paymentMethod === 'Tarjeta' 
+                          ? 'border-blue-500 bg-blue-500/10 text-blue-400' 
+                          : 'border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>Tarjeta</span>
+                    </button>
+                  </div>
+                </div>
+
+                {paymentMethod === 'Efectivo' && (
+                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-400">Paga con (S/):</span>
+                      <input
+                        type="number"
+                        placeholder="0.00"
+                        value={cashAmount}
+                        onChange={(e) => setCashAmount(e.target.value)}
+                        className="w-24 px-2 py-1 bg-slate-950 border border-slate-800 rounded text-right font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="flex justify-between text-xs font-mono pt-1 border-t border-slate-800/50">
+                      <span className="text-slate-400">Vuelto a entregar:</span>
+                      <span className={`font-bold ${cashChange > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                        S/ {cashChange.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  onClick={handleCheckout}
+                  disabled={cart.length === 0}
+                  className={`w-full py-3 rounded-xl font-bold text-sm tracking-wide shadow-lg transition-all flex items-center justify-center space-x-2 ${
+                    cart.length > 0
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/20 active:scale-[0.98]'
+                      : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                  }`}
+                >
+                  <CheckCircle className="w-5 h-5" />
+                  <span>EMITIR {docType.toUpperCase()}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 2: GESTIÓN DE INVENTARIO */}
+        {activeTab === 'inventory' && (
+          <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
+                  <Package className="w-6 h-6 text-orange-400" />
+                  <span>Control de Inventario y Medidas</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Gestione productos, costos, unidades de medida (metros, rollos, kg) y stock disponible.
+                </p>
+              </div>
+
+              <button
+                onClick={openModalForNewProduct}
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/20 flex items-center space-x-2 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>NUEVO PRODUCTO</span>
+              </button>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                  <tr>
+                    <th className="p-3.5">ID</th>
+                    <th className="p-3.5">Producto</th>
+                    <th className="p-3.5">Categoría</th>
+                    <th className="p-3.5">Unidad</th>
+                    <th className="p-3.5">Precio Venta</th>
+                    <th className="p-3.5">Costo Unit.</th>
+                    <th className="p-3.5">Stock</th>
+                    <th className="p-3.5">Estado</th>
+                    <th className="p-3.5 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800 text-slate-300">
+                  {products.map(product => {
+                    const isLowStock = product.stock > 0 && product.stock <= 5;
+                    const isOutOfStock = product.stock === 0;
+
+                    return (
+                      <tr key={product.id} className="hover:bg-slate-850/50 transition-colors">
+                        <td className="p-3.5 font-mono text-slate-500">#{product.id}</td>
+                        <td className="p-3.5 font-semibold text-slate-100 flex items-center space-x-2">
+                          <span className="text-lg">{product.icon}</span>
+                          <span>{product.nombre}</span>
+                        </td>
+                        <td className="p-3.5">
+                          <span className="px-2 py-1 rounded bg-slate-800 text-slate-300 font-medium">
+                            {product.categoria}
+                          </span>
+                        </td>
+                        <td className="p-3.5">
+                          <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
+                            {product.unidad}
+                          </span>
+                        </td>
+                        <td className="p-3.5 font-mono font-bold text-emerald-400">
+                          S/ {product.precio.toFixed(2)}
+                        </td>
+                        <td className="p-3.5 font-mono text-slate-400">
+                          S/ {(product.costo || product.precio * 0.65).toFixed(2)}
+                        </td>
+                        <td className="p-3.5 font-mono font-bold">
+                          {product.stock} {product.unidad.split(' ')[0]}
+                        </td>
+                        <td className="p-3.5">
+                          {isOutOfStock ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                              <AlertTriangle className="w-3 h-3 mr-1" />
+                              Agotado
+                            </span>
+                          ) : isLowStock ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                              <AlertTriangle className="w-3 h-3 mr-1" />
+                              Stock Crítico
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                              <Check className="w-3 h-3 mr-1" />
+                              Disponible
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3.5 text-right space-x-2">
+                          <button
+                            onClick={() => openModalForEditProduct(product)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-blue-400 transition-colors"
+                            title="Editar Producto"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => toggleProductStatus(product.id)}
+                            className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${
+                              product.activo 
+                                ? 'bg-slate-800 text-slate-400 hover:bg-rose-500/20 hover:text-rose-400' 
+                                : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
+                            }`}
+                          >
+                            {product.activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 3: GESTIÓN DE CLIENTES */}
+        {activeTab === 'clients' && (
+          <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
+                  <Users className="w-6 h-6 text-blue-400" />
+                  <span>Directorio y Registro de Clientes</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Administre datos de personas (DNI) y empresas (RUC) para facturación rápida.
+                </p>
+              </div>
+
+              <button
+                onClick={openModalForNewClient}
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/20 flex items-center space-x-2 transition-all"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>NUEVO CLIENTE</span>
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Buscar cliente por nombre o número de DNI/RUC..."
+                value={clientSearchQuery}
+                onChange={(e) => setClientSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                  <tr>
+                    <th className="p-3.5">Documento</th>
+                    <th className="p-3.5">Nombre / Razón Social</th>
+                    <th className="p-3.5">Teléfono</th>
+                    <th className="p-3.5">Dirección</th>
+                    <th className="p-3.5">Correo Electrónico</th>
+                    <th className="p-3.5 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800 text-slate-300">
+                  {filteredClients.map(client => (
+                    <tr key={client.id} className="hover:bg-slate-850/50 transition-colors">
+                      <td className="p-3.5 font-mono">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                          client.tipoDoc === 'RUC' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                        }`}>
+                          {client.tipoDoc}: {client.numDoc}
+                        </span>
+                      </td>
+                      <td className="p-3.5 font-semibold text-slate-100">{client.nombre}</td>
+                      <td className="p-3.5 font-mono text-slate-400">{client.telefono || '-'}</td>
+                      <td className="p-3.5 text-slate-400">{client.direccion || '-'}</td>
+                      <td className="p-3.5 text-slate-400">{client.email || '-'}</td>
+                      <td className="p-3.5 text-right space-x-2">
+                        <button
+                          onClick={() => openModalForEditClient(client)}
+                          className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-blue-400 transition-colors"
+                          title="Editar Cliente"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => deleteClient(client.id)}
+                          className="p-1.5 rounded bg-slate-800 hover:bg-rose-500/20 text-rose-400 transition-colors"
+                          title="Eliminar Cliente"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 4: REPORTES & EXPORTACIÓN AVANZADA */}
+        {activeTab === 'reports' && (
+          <div className="flex-1 flex flex-col p-6 space-y-6 overflow-y-auto">
+            
+            {/* Header & Exportation Controls */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
+                  <BarChart3 className="w-6 h-6 text-emerald-400" />
+                  <span>Módulo de Reportes & Exportación</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Análisis detallado de ventas por rango de fechas, inventario valorizado y exportación en Excel/PDF.
+                </p>
+              </div>
+
+              {/* Date Filter & Export Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                {/* Date Inputs */}
+                <div className="flex items-center space-x-2 bg-slate-900 border border-slate-800 p-1.5 rounded-xl">
+                  <Calendar className="w-4 h-4 text-orange-400 ml-1" />
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 text-xs focus:outline-none"
+                  />
+                  <span className="text-slate-500">a</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 text-xs focus:outline-none"
+                  />
+                </div>
+
+                {/* Export Buttons */}
+                <button
+                  onClick={handleExportCSV}
+                  className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 flex items-center space-x-2 transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Exportar Excel (.csv)</span>
+                </button>
+
+                <button
+                  onClick={handlePrintPDF}
+                  className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl flex items-center space-x-2 transition-all"
+                >
+                  <Printer className="w-4 h-4 text-blue-400" />
+                  <span>Imprimir / PDF</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Report Sub-Tabs Navigation */}
+            <div className="flex items-center space-x-2 border-b border-slate-800">
+              <button
+                onClick={() => setReportTab('sales')}
+                className={`px-4 py-2.5 font-bold text-xs border-b-2 transition-all flex items-center space-x-2 ${
+                  reportTab === 'sales'
+                    ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" />
+                <span>1. Ventas por Rango de Fechas</span>
+              </button>
+
+              <button
+                onClick={() => setReportTab('inventory')}
+                className={`px-4 py-2.5 font-bold text-xs border-b-2 transition-all flex items-center space-x-2 ${
+                  reportTab === 'inventory'
+                    ? 'border-blue-500 text-blue-400 bg-blue-500/10'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Package className="w-4 h-4" />
+                <span>2. Stock & Valorización Inventario</span>
+              </button>
+
+              <button
+                onClick={() => setReportTab('top')}
+                className={`px-4 py-2.5 font-bold text-xs border-b-2 transition-all flex items-center space-x-2 ${
+                  reportTab === 'top'
+                    ? 'border-orange-500 text-orange-400 bg-orange-500/10'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <PieChart className="w-4 h-4" />
+                <span>3. Top Productos & Clientes</span>
+              </button>
+            </div>
+
+            {/* TAB CONTENT 1: REPORTES DE VENTAS POR FECHA */}
+            {reportTab === 'sales' && (
+              <div className="space-y-6">
+                {/* Metric Summary Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Ventas Totales</span>
+                    <h3 className="text-2xl font-extrabold text-emerald-400 font-mono mt-1">
+                      S/ {reportMetrics.totalSales.toFixed(2)}
+                    </h3>
+                    <span className="text-[10px] text-slate-500">{filteredSalesForReport.length} comprobantes en rango</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Total IGV Recaudado (18%)</span>
+                    <h3 className="text-2xl font-extrabold text-blue-400 font-mono mt-1">
+                      S/ {reportMetrics.totalIgv.toFixed(2)}
+                    </h3>
+                    <span className="text-[10px] text-slate-500">Impuesto fiscal tributario</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Facturas Emitidas</span>
+                    <h3 className="text-2xl font-extrabold text-purple-400 font-mono mt-1">
+                      {reportMetrics.facturasCount} Doc.
+                    </h3>
+                    <span className="text-[10px] text-slate-500">S/ {reportMetrics.facturasTotal.toFixed(2)} acumulados</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Boletas Emitidas</span>
+                    <h3 className="text-2xl font-extrabold text-amber-400 font-mono mt-1">
+                      {reportMetrics.boletasCount} Doc.
+                    </h3>
+                    <span className="text-[10px] text-slate-500">S/ {reportMetrics.boletasTotal.toFixed(2)} acumulados</span>
+                  </div>
+                </div>
+
+                {/* Payment Breakdown Bar */}
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Desglose por Métodos de Pago</h4>
+                  <div className="grid grid-cols-3 gap-3 text-xs font-mono">
+                    <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
+                      <span className="text-slate-400 text-[10px] block">EFECTIVO:</span>
+                      <span className="font-bold text-emerald-400 text-sm">S/ {reportMetrics.efectivoTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
+                      <span className="text-slate-400 text-[10px] block">YAPE / PLIN:</span>
+                      <span className="font-bold text-purple-400 text-sm">S/ {reportMetrics.yapeTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
+                      <span className="text-slate-400 text-[10px] block">TARJETA:</span>
+                      <span className="font-bold text-blue-400 text-sm">S/ {reportMetrics.tarjetaTotal.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Detailed Sales Ledger Table */}
+                <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                  <div className="p-3.5 bg-slate-950 border-b border-slate-800 font-bold text-xs text-slate-200">
+                    Registro de Ventas Filtrado ({startDate} a {endDate})
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                      <tr>
+                        <th className="p-3">N° ID</th>
+                        <th className="p-3">Fecha</th>
+                        <th className="p-3">Cliente</th>
+                        <th className="p-3">Comprobante</th>
+                        <th className="p-3">Método Pago</th>
+                        <th className="p-3">IGV (S/)</th>
+                        <th className="p-3">Total (S/)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800 text-slate-300 font-mono">
+                      {filteredSalesForReport.length === 0 ? (
+                        <tr>
+                          <td colSpan="7" className="p-4 text-center text-slate-500 italic">
+                            No existen ventas registradas en el rango de fechas seleccionado.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredSalesForReport.map(sale => (
+                          <tr key={sale.id} className="hover:bg-slate-850/50">
+                            <td className="p-3 font-bold text-slate-400">#{sale.id}</td>
+                            <td className="p-3 text-slate-400">{sale.fecha}</td>
+                            <td className="p-3 font-sans text-slate-200 font-semibold">{sale.cliente}</td>
+                            <td className="p-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                sale.tipoComprobante === 'Factura' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+                              }`}>
+                                {sale.tipoComprobante}
+                              </span>
+                            </td>
+                            <td className="p-3 text-slate-400">{sale.metodoPago}</td>
+                            <td className="p-3 text-slate-400">S/ {(sale.igv || 0).toFixed(2)}</td>
+                            <td className="p-3 font-bold text-emerald-400">S/ {sale.total.toFixed(2)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT 2: STOCK & VALORIZACIÓN DE INVENTARIO */}
+            {reportTab === 'inventory' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Valorización a Precio Venta</span>
+                    <h3 className="text-2xl font-extrabold text-emerald-400 font-mono mt-1">
+                      S/ {inventoryReport.totalValorVenta.toFixed(2)}
+                    </h3>
+                    <span className="text-[10px] text-slate-500">Valor potencial total en estantería</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Valorización a Precio Costo</span>
+                    <h3 className="text-2xl font-extrabold text-blue-400 font-mono mt-1">
+                      S/ {inventoryReport.totalValorCosto.toFixed(2)}
+                    </h3>
+                    <span className="text-[10px] text-slate-500">Capital invertido en almacén</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg">
+                    <span className="text-xs font-semibold text-slate-400 uppercase">Productos Críticos (Stock ≤ 5)</span>
+                    <h3 className="text-2xl font-extrabold text-amber-400 font-mono mt-1">
+                      {inventoryReport.lowStockItems.length} ítems
+                    </h3>
+                    <span className="text-[10px] text-slate-500">Requieren reposición inmediata</span>
+                  </div>
+                </div>
+
+                {/* Low Stock Replenishment Table */}
+                <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                  <div className="p-3.5 bg-slate-950 border-b border-slate-800 font-bold text-xs text-amber-400 flex items-center space-x-2">
+                    <AlertTriangle className="w-4 h-4" />
+                    <span>Listado de Productos en Alerta de Reposición</span>
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                      <tr>
+                        <th className="p-3">ID</th>
+                        <th className="p-3">Producto</th>
+                        <th className="p-3">Categoría</th>
+                        <th className="p-3">Unidad Medida</th>
+                        <th className="p-3">Stock Actual</th>
+                        <th className="p-3">Sugerido Reponer</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800 text-slate-300">
+                      {inventoryReport.lowStockItems.map(prod => (
+                        <tr key={prod.id} className="hover:bg-slate-850/50">
+                          <td className="p-3 font-mono text-slate-500">#{prod.id}</td>
+                          <td className="p-3 font-semibold text-slate-100 flex items-center space-x-2">
+                            <span>{prod.icon}</span>
+                            <span>{prod.nombre}</span>
+                          </td>
+                          <td className="p-3">{prod.categoria}</td>
+                          <td className="p-3">
+                            <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                              {prod.unidad}
+                            </span>
+                          </td>
+                          <td className="p-3 font-mono font-bold text-amber-400">
+                            {prod.stock} {prod.unidad.split(' ')[0]}
+                          </td>
+                          <td className="p-3 font-mono font-bold text-emerald-400">
+                            + 20 {prod.unidad.split(' ')[0]}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT 3: TOP PRODUCTOS Y CLIENTES */}
+            {reportTab === 'top' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                {/* Ranking Top Productos */}
+                <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                  <div className="p-3.5 bg-slate-950 border-b border-slate-800 font-bold text-xs text-orange-400 flex items-center space-x-2">
+                    <TrendingUp className="w-4 h-4" />
+                    <span>Top 5 Productos Más Vendidos</span>
+                  </div>
+                  <div className="p-3 space-y-2">
+                    {topSellingProducts.length === 0 ? (
+                      <p className="text-slate-500 text-xs italic text-center py-4">No hay ventas en el rango seleccionado.</p>
+                    ) : (
+                      topSellingProducts.map((item, idx) => (
+                        <div key={idx} className="p-2.5 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-between text-xs">
+                          <div className="flex items-center space-x-2">
+                            <span className="w-5 h-5 rounded-full bg-orange-500/20 text-orange-400 font-bold text-[10px] flex items-center justify-center font-mono">
+                              {idx + 1}
+                            </span>
+                            <div>
+                              <div className="font-semibold text-slate-200">{item.nombre}</div>
+                              <div className="text-[10px] text-slate-500">{item.unidad}</div>
+                            </div>
+                          </div>
+                          <div className="text-right font-mono">
+                            <div className="font-bold text-emerald-400">{item.cantidad} unidades</div>
+                            <div className="text-[10px] text-slate-400">S/ {item.total.toFixed(2)}</div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Ranking Clientes Frecuentes */}
+                <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                  <div className="p-3.5 bg-slate-950 border-b border-slate-800 font-bold text-xs text-blue-400 flex items-center space-x-2">
+                    <Users className="w-4 h-4" />
+                    <span>Directorio Principal de Clientes</span>
+                  </div>
+                  <div className="p-3 space-y-2">
+                    {clients.slice(0, 5).map((cli, idx) => (
+                      <div key={cli.id} className="p-2.5 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-between text-xs">
+                        <div>
+                          <div className="font-semibold text-slate-200">{cli.nombre}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">{cli.tipoDoc}: {cli.numDoc}</div>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          cli.tipoDoc === 'RUC' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+                        }`}>
+                          {cli.tipoDoc}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+          </div>
+        )}
+
+      </main>
+
+      {/* MODAL: ADD / EDIT PRODUCT */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-slate-100 text-sm">
+                {editingProduct ? 'Editar Producto' : 'Añadir Nuevo Producto'}
+              </h3>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProduct} className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-400 mb-1">Nombre del Producto</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej. Taladro Percutor 750W..."
+                  value={productForm.nombre}
+                  onChange={(e) => setProductForm({ ...productForm, nombre: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Categoría</label>
+                  <select
+                    value={productForm.categoria}
+                    onChange={(e) => setProductForm({ ...productForm, categoria: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                  >
+                    {categories.filter(c => c !== 'Todas').map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Unidad de Medida</label>
+                  <select
+                    value={productForm.unidad}
+                    onChange={(e) => setProductForm({ ...productForm, unidad: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                  >
+                    {UNITS_OF_MEASURE.map(u => (
+                      <option key={u} value={u}>{u}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Precio Venta (S/)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                    value={productForm.precio}
+                    onChange={(e) => setProductForm({ ...productForm, precio: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Costo Unit. (S/)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={productForm.costo}
+                    onChange={(e) => setProductForm({ ...productForm, costo: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Stock Initial</label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="0"
+                    value={productForm.stock}
+                    onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/20"
+                >
+                  Guardar Producto
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD / EDIT CLIENT */}
+      {isClientModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-slate-100 text-sm">
+                {editingClient ? 'Editar Cliente' : 'Registrar Nuevo Cliente'}
+              </h3>
+              <button 
+                onClick={() => setIsClientModalOpen(false)}
+                className="text-slate-400 hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveClient} className="p-4 space-y-3 text-xs">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Tipo Doc.</label>
+                  <select
+                    value={clientForm.tipoDoc}
+                    onChange={(e) => setClientForm({ ...clientForm, tipoDoc: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="DNI">DNI (8 dgt)</option>
+                    <option value="RUC">RUC (11 dgt)</option>
+                  </select>
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-slate-400 mb-1">N° Documento</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={clientForm.tipoDoc === 'DNI' ? 8 : 11}
+                    placeholder={clientForm.tipoDoc === 'DNI' ? "8 dígitos..." : "11 dígitos..."}
+                    value={clientForm.numDoc}
+                    onChange={(e) => setClientForm({ ...clientForm, numDoc: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1">Nombre Completo o Razón Social</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej. Juan Pérez / Empresa S.A.C."
+                  value={clientForm.nombre}
+                  onChange={(e) => setClientForm({ ...clientForm, nombre: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Teléfono / Celular</label>
+                  <input
+                    type="text"
+                    placeholder="987654321"
+                    value={clientForm.telefono}
+                    onChange={(e) => setClientForm({ ...clientForm, telefono: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Correo Electrónico</label>
+                  <input
+                    type="email"
+                    placeholder="cliente@correo.com"
+                    value={clientForm.email}
+                    onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1">Dirección Fiscal / Domicilio</label>
+                <input
+                  type="text"
+                  placeholder="Av. Los Olivos 456, Lima"
+                  value={clientForm.direccion}
+                  onChange={(e) => setClientForm({ ...clientForm, direccion: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setIsClientModalOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/20"
+                >
+                  Guardar Cliente
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: DIGITAL RECEIPT / COMPROBANTE */}
+      {activeReceipt && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white text-slate-900 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl font-mono text-xs p-6 space-y-4">
+            <div className="text-center space-y-1">
+              <h2 className="font-extrabold text-sm tracking-wider">FIERRO & HERRAMIENTAS S.A.C.</h2>
+              <p className="text-[10px] text-slate-600">RUC: 20554890123</p>
+              <p className="text-[10px] text-slate-600">Av. Industrial N° 458, Lima - Perú</p>
+              <div className="border-b border-dashed border-slate-400 my-2"></div>
+              <p className="font-bold uppercase text-slate-800">
+                {activeReceipt.tipoComprobante.toUpperCase()} ELECTRÓNICA
+              </p>
+              <p className="text-[10px] text-slate-500">N° {activeReceipt.id}</p>
+            </div>
+
+            <div className="space-y-1 text-[11px]">
+              <div><span className="font-bold">Fecha:</span> {activeReceipt.fecha}</div>
+              <div><span className="font-bold">Cliente:</span> {activeReceipt.cliente}</div>
+              <div><span className="font-bold">Pago:</span> {activeReceipt.metodoPago}</div>
+            </div>
+
+            <div className="border-b border-dashed border-slate-400"></div>
+
+            <div className="space-y-1 text-[11px]">
+              {activeReceipt.items.map((item, idx) => (
+                <div key={idx} className="flex justify-between">
+                  <span>{item.cantidad} {item.unidad ? `(${item.unidad.split(' ')[0]})` : ''} x {item.nombre.slice(0, 14)}...</span>
+                  <span>S/ {(item.cantidad * item.precio).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-b border-dashed border-slate-400"></div>
+
+            <div className="space-y-1 text-[11px] text-right">
+              <div>Subtotal: S/ {activeReceipt.subtotal.toFixed(2)}</div>
+              <div>IGV (18%): S/ {activeReceipt.igv.toFixed(2)}</div>
+              <div className="font-extrabold text-sm pt-1">
+                TOTAL: S/ {activeReceipt.total.toFixed(2)}
+              </div>
+              {activeReceipt.metodoPago === 'Efectivo' && (
+                <>
+                  <div className="text-[10px] text-slate-600">Pagó con: S/ {activeReceipt.pagoCon.toFixed(2)}</div>
+                  <div className="text-[10px] text-slate-600">Vuelto: S/ {activeReceipt.vuelto.toFixed(2)}</div>
+                </>
+              )}
+            </div>
+
+            <div className="border-b border-dashed border-slate-400"></div>
+
+            <div className="text-center space-y-1 pt-1">
+              <p className="text-[10px] text-slate-600">¡Gracias por su compra!</p>
+              <p className="text-[9px] text-slate-400">Representación impresa del comprobante electrónico</p>
+            </div>
+
+            <button
+              onClick={() => setActiveReceipt(null)}
+              className="w-full py-2.5 bg-slate-900 text-white rounded-xl font-bold font-sans text-xs hover:bg-slate-800 transition-colors"
+            >
+              CERRAR Y CONTINUAR
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

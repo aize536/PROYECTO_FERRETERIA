@@ -1,0 +1,10 @@
+# Dependencias y compilados
+frontend/node_modules/
+frontend/dist/
+backend/bin/
+
+# Secretos
+.env
+
+# Estado local de XMA-OS
+.xontext/
