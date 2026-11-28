@@ -11,3 +11,6 @@ backend/bin/
 
 # Documentos del curso con datos personales de los integrantes (no se publican)
 /GRUPO 5 - *
+
+# Copia de la versión del curso de Diseño de Patrones (solo referencia local)
+/PROYECTO_FERRETERIA_PATRONES/
