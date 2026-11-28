@@ -7,7 +7,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ferreteria/backend/internal/clientes"
@@ -15,11 +14,23 @@ import (
 	"ferreteria/backend/internal/tipocambio"
 )
 
-// Handler exposes the sale endpoints.
-type Handler struct{ db *pgxpool.Pool }
+// Handler exposes the sale endpoints, delegating orchestration to VentaFacade
+// (Patrón Facade) and transactional execution/auditing to TransaccionInvoker
+// (Patrón Command).
+type Handler struct {
+	db      *pgxpool.Pool
+	facade  *VentaFacade
+	invoker *TransaccionInvoker
+}
 
-// NuevoHandler builds the sale handler.
-func NuevoHandler(db *pgxpool.Pool) *Handler { return &Handler{db: db} }
+// NuevoHandler builds the sale handler wired with Facade and Command invoker.
+func NuevoHandler(db *pgxpool.Pool) *Handler {
+	return &Handler{
+		db:      db,
+		facade:  NuevaVentaFacade(db),
+		invoker: NuevoTransaccionInvoker(),
+	}
+}
 
 // cargarContexto reads, through database functions, everything the rules
 // need. With bloquear the product rows stay locked until the transaction
@@ -80,79 +91,37 @@ type Cotizacion struct {
 	Total      plataforma.Dinero   `json:"total"`
 }
 
-// Cotizar prices the cart (conversion and promotions) without saving it.
+// Cotizar prices the cart (conversion and promotions) without saving it,
+// delegating to VentaFacade.
 func (h *Handler) Cotizar(w http.ResponseWriter, r *http.Request) {
 	var sol Solicitud
 	if err := plataforma.LeerJSON(r, &sol); err != nil {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	if err := sol.Validar(false); err != nil {
-		plataforma.ResponderError(w, r, err)
-		return
-	}
-	c, vigente, err := cargarContexto(r.Context(), h.db, sol, false)
+	cot, err := h.facade.CotizarVentaPOS(r.Context(), sol)
 	if err != nil {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	liq, err := Liquidar(sol, c)
-	if err != nil {
-		plataforma.ResponderError(w, r, err)
-		return
-	}
-	plataforma.ResponderJSON(w, http.StatusOK, Cotizacion{
-		Moneda: sol.Moneda, TipoCambio: vigente, Lineas: liq.Lineas,
-		Descuento: liq.Descuento, Subtotal: liq.Subtotal, IGV: liq.IGV, Total: liq.Total,
-	})
+	plataforma.ResponderJSON(w, http.StatusOK, cot)
 }
 
-// Registrar creates a sale in one transaction: lock and read the context,
-// apply the rules (pricing, fiscal, payments) and store the result with
-// fn_venta_registrar (receipt number, lines, payments, stock and kardex).
+// Registrar delegates sale registration to RegistrarVentaCommand via
+// TransaccionInvoker (Patrón Command) and VentaFacade (Patrón Facade).
 func (h *Handler) Registrar(w http.ResponseWriter, r *http.Request) {
 	var sol Solicitud
 	if err := plataforma.LeerJSON(r, &sol); err != nil {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	if err := sol.Validar(true); err != nil {
-		plataforma.ResponderError(w, r, err)
-		return
-	}
 	usuario := plataforma.SesionDe(r.Context()).UsuarioID
-
-	var ventaID int64
-	err := pgx.BeginFunc(r.Context(), h.db, func(tx pgx.Tx) error {
-		c, _, err := cargarContexto(r.Context(), tx, sol, true)
-		if err != nil {
-			return err
-		}
-		liq, err := Liquidar(sol, c)
-		if err != nil {
-			return err
-		}
-		if err := ValidarEmision(sol, liq, c); err != nil {
-			return err
-		}
-		pagos, vuelto, err := AplicarPagos(liq.Total, sol.Moneda, sol.Pagos, c)
-		if err != nil {
-			return err
-		}
-		var tc *plataforma.TipoCambio
-		if c.TipoCambio > 0 {
-			tc = &c.TipoCambio
-		}
-		ventaID, err = plataforma.Valor[int64](r.Context(), tx, "fn_venta_registrar",
-			sol.TipoComprobante, sol.ClienteID, usuario, sol.Moneda, tc,
-			liq.Descuento, liq.Subtotal, liq.IGV, liq.Total, vuelto, liq.Lineas, pagos)
-		return err
-	})
-	if err != nil {
+	cmd := NuevoRegistrarVentaCommand(sol, usuario, h.facade)
+	if err := h.invoker.EjecutarOperacion(r.Context(), cmd); err != nil {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	h.responderComprobante(w, r, ventaID, http.StatusCreated)
+	plataforma.ResponderJSON(w, http.StatusCreated, cmd.Resultado())
 }
 
 // ---------------------------------------------------------------------
@@ -330,9 +299,8 @@ func (h *Handler) Listar(w http.ResponseWriter, r *http.Request) {
 	plataforma.ResponderJSON(w, http.StatusOK, lista)
 }
 
-// Anular annuls a sale and returns its products to stock
-// (POST /ventas/{id}/anulacion {"motivo": "..."}). The deadline and the
-// rules live in fn_venta_anular.
+// Anular annuls a sale and returns its products to stock via
+// AnulacionVentaCommand and TransaccionInvoker (Patrón Command).
 func (h *Handler) Anular(w http.ResponseWriter, r *http.Request) {
 	id, err := plataforma.ParamID(r, "id")
 	if err != nil {
@@ -346,15 +314,16 @@ func (h *Handler) Anular(w http.ResponseWriter, r *http.Request) {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	d.Motivo = strings.TrimSpace(d.Motivo)
-	if utf8.RuneCountInString(d.Motivo) > 200 {
-		plataforma.ResponderError(w, r, plataforma.Invalido("El motivo es demasiado largo (máximo 200 caracteres)"))
-		return
-	}
 	usuario := plataforma.SesionDe(r.Context()).UsuarioID
-	if err := plataforma.Ejecutar(r.Context(), h.db, "fn_venta_anular", id, usuario, d.Motivo); err != nil {
+	cmd := NuevoAnulacionVentaCommand(id, usuario, d.Motivo, h.facade.KardexReversion())
+	if err := h.invoker.EjecutarOperacion(r.Context(), cmd); err != nil {
 		plataforma.ResponderError(w, r, err)
 		return
 	}
-	h.responderComprobante(w, r, id, http.StatusOK)
+	plataforma.ResponderJSON(w, http.StatusOK, cmd.Resultado())
+}
+
+// Auditoria returns the audit log maintained by TransaccionInvoker (GET /ventas/auditoria).
+func (h *Handler) Auditoria(w http.ResponseWriter, _ *http.Request) {
+	plataforma.ResponderJSON(w, http.StatusOK, h.invoker.HistorialAuditoria())
 }

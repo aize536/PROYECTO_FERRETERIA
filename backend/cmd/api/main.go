@@ -151,6 +151,7 @@ func rutas(db *pgxpool.Pool, acceso *plataforma.Acceso) http.Handler {
 
 			r.With(permiso(pos)).Post("/ventas/cotizacion", ventasH.Cotizar)
 			r.With(permiso(pos)).Post("/ventas", ventasH.Registrar)
+			r.With(permiso(ven)).Get("/ventas/auditoria", ventasH.Auditoria)
 			r.With(permiso(pos, ven, rep)).Get("/ventas/{id}", ventasH.Obtener)
 			r.With(permiso(ven)).Get("/ventas", ventasH.Listar)
 			r.With(permiso(ven)).Post("/ventas/{id}/anulacion", ventasH.Anular)
