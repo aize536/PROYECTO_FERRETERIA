@@ -155,6 +155,13 @@ func rutas(db *pgxpool.Pool, acceso *plataforma.Acceso) http.Handler {
 				r.Get("/reportes/ventas.csv", reportesH.VentasCSV)
 				r.Get("/reportes/inventario", reportesH.Inventario)
 				r.Get("/reportes/top", reportesH.Top)
+				r.Get("/reportes/ventas-producto", reportesH.VentasProducto())
+				r.Get("/reportes/ventas-categoria", reportesH.VentasCategoria())
+				r.Get("/reportes/ventas-vendedor", reportesH.VentasVendedor())
+				r.Get("/reportes/ventas-diarias", reportesH.VentasDiarias())
+				r.Get("/reportes/ventas-anuladas", reportesH.VentasAnuladas())
+				r.Get("/reportes/inventario-valorizado", reportesH.InventarioValorizado)
+				r.Get("/reportes/descuentos-promocion", reportesH.DescuentosPromocion())
 			})
 
 			r.With(permiso(tc)).Get("/tipo-cambio", tipoCambioH.Listar)
