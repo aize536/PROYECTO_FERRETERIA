@@ -111,6 +111,7 @@ export const api = {
   reporteVentas: (desde, hasta) => solicitar('GET', `/reportes/ventas?${rango(desde, hasta)}`),
   reporteInventario: () => solicitar('GET', '/reportes/inventario'),
   reporteTop: (desde, hasta) => solicitar('GET', `/reportes/top?${rango(desde, hasta)}`),
-  ventasCSV: (desde, hasta) =>
-    solicitar('GET', `/reportes/ventas.csv?${rango(desde, hasta)}`, undefined, { comoBlob: true }),
+  // Analytical reports: every one answers { filas: [...] }.
+  reporteAnalitico: (nombre, desde, hasta) =>
+    solicitar('GET', `/reportes/${nombre}${desde ? `?${rango(desde, hasta)}` : ''}`),
 }
