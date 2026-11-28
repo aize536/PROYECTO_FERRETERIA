@@ -8,3 +8,6 @@ backend/bin/
 
 # Estado local de XMA-OS
 .xontext/
+
+# Documentos del curso con datos personales de los integrantes (no se publican)
+/GRUPO 5 - *
