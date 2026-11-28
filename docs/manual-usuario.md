@@ -117,12 +117,15 @@ Reglas del cobro:
 
 ### 4.5 El comprobante
 
-Al confirmar aparece el comprobante con su número (por ejemplo `B001-00000003`), los descuentos,
-el IGV, los pagos y el vuelto.
+Al confirmar se abre automáticamente la **vista previa del comprobante** en formato ticket de
+80 mm (el ancho de las impresoras de tickets), con su número (por ejemplo `B001-00000003`), los
+descuentos, el IGV, los pagos y el vuelto.
 
-- **IMPRIMIR**: abre la ventana de impresión. Para guardarlo como PDF elija la impresora
-  **«Guardar como PDF»** (o «Microsoft Print to PDF»).
-- **CERRAR Y CONTINUAR**: vuelve al punto de venta con el ticket vacío.
+- **Imprimir**: envía el ticket a la impresora.
+- **Descargar**: guarda el comprobante como archivo PDF.
+- **X** (o la tecla **Esc**): cierra la vista previa y vuelve al punto de venta con el ticket vacío.
+
+En un celular que no muestra PDF dentro de la página, la ventana ofrece **Abrir PDF** o **Descargar**.
 
 ![Comprobante emitido](manual/img/05-comprobante.png)
 
@@ -249,16 +252,37 @@ Pulse **NUEVA PROMOCIÓN** y elija el tipo:
 
 ![Reportes](manual/img/15-reportes.png)
 
-Elija el rango de fechas arriba. Hay tres pestañas:
+Elija el reporte en la lista de la izquierda (en el celular, en el desplegable de arriba) y, si
+el reporte usa un periodo, el rango de fechas. Todos los importes están en soles y las ventas
+anuladas no se cuentan (salvo en «Ventas anuladas»).
 
-1. **Ventas por rango de fechas**: total vendido (en soles), IGV, descuentos, boletas y facturas,
-   **cobrado por método de pago** y el detalle de cada venta. Las ventas anuladas no se cuentan.
-2. **Stock y valorización**: cuánto vale el inventario a precio de venta y a costo, y la lista de
-   productos por reponer con una cantidad sugerida.
-3. **Top productos y clientes**: los 5 más vendidos y los 5 mejores clientes.
+| Grupo | Reporte | Qué muestra |
+|---|---|---|
+| Ventas | Registro de ventas | Total vendido, IGV, descuentos, boletas y facturas, **cobrado por método de pago** y el detalle de cada comprobante. |
+| Ventas | Ventas diarias | Comprobantes, operación gravada, IGV y total de cada día del periodo, con el mejor día y el promedio diario. |
+| Ventas | Ventas por producto | Unidades, importe, costo, **utilidad bruta** y margen de cada producto. |
+| Ventas | Ventas por categoría | Importe, utilidad y participación (%) de cada categoría. |
+| Ventas | Ventas por vendedor | Comprobantes, total vendido, ticket promedio y anulaciones de cada usuario. |
+| Ventas | Top productos y clientes | Los 5 productos más vendidos y los 5 mejores clientes. |
+| Ventas | Descuentos por promoción | Cuánto se descontó con cada promoción y en cuántas ventas. |
+| Ventas | Ventas anuladas | Comprobantes anulados en el periodo, con responsable y motivo. |
+| Inventario | Inventario valorizado | Todos los productos con su stock valorizado a costo y a precio de venta. |
+| Inventario | Stock crítico y reposición | Productos en o bajo su stock mínimo, con la cantidad sugerida para reponer. |
 
-- **Exportar Excel (.csv)** descarga el detalle de ventas para abrirlo en Excel.
-- **Imprimir / PDF** imprime el reporte en pantalla (elija «Guardar como PDF» para obtener el archivo).
+Cada reporte tiene dos botones:
+
+- **PDF**: abre la vista previa dentro del sistema, desde donde puede **Imprimir** o **Descargar**.
+- **Excel**: descarga el archivo `.xlsx`. Los importes son números, así que puede sumarlos,
+  filtrarlos o hacer gráficos.
+
+El PDF y el Excel tienen el mismo diseño: arriba el RUC y la razón social de la empresa, el nombre
+del reporte, el periodo, el usuario que lo generó y la fecha y hora; en el PDF, además, la
+numeración «Página X de Y» al pie.
+
+> **Exportar cualquier tabla.** Los botones **PDF** y **Excel** también están en el historial de
+> ventas, clientes, productos, ingresos de mercadería, kardex, historial de precios, promociones,
+> tipo de cambio y usuarios. Exportan lo que se ve en pantalla, con los filtros y la búsqueda
+> aplicados.
 
 ## 10. Tipo de cambio
 
@@ -319,5 +343,9 @@ Revise el kardex del producto para ver cada movimiento. Si hace falta corregir, 
 producto: quedará como «Ajuste».
 
 **Al imprimir sale la pantalla oscura.**
-Use el botón **IMPRIMIR** del comprobante o **Imprimir / PDF** del reporte, no el menú del
-navegador: así se imprime solo el documento, en blanco.
+No use el menú de impresión del navegador (Ctrl + P). Abra el comprobante con **Ver** o el reporte
+con **PDF** y pulse **Imprimir** en la vista previa: así se imprime solo el documento, en blanco.
+
+**En el celular no se ve el PDF.**
+Algunos navegadores de celular no muestran PDF dentro de la página. Use **Abrir PDF** o
+**Descargar** en la ventana de vista previa.
