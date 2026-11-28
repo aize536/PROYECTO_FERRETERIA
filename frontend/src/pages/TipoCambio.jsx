@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { DollarSign, Save } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
+import ExportarTabla from '../components/ExportarTabla'
 import { claseInput } from '../components/Modal'
+import { col, reporte } from '../reportes/modelo'
 import { fechaCorta, hoyLima } from '../utils/formato'
 
 export default function TipoCambio() {
@@ -37,7 +39,7 @@ export default function TipoCambio() {
   const tieneHoy = lista.some((r) => r.fecha === hoyLima())
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div>
         <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
           <DollarSign className="w-6 h-6 text-emerald-400" />
@@ -114,6 +116,11 @@ export default function TipoCambio() {
         {ok}
       </Aviso>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs max-w-xl">
+        <span className="text-slate-400">Historial de tipos de cambio registrados</span>
+        <ExportarTabla crear={(usuario) => reporteTiposCambio(lista, usuario)} deshabilitado={lista.length === 0} />
+      </div>
+
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto shadow-xl max-w-xl">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
@@ -144,4 +151,20 @@ export default function TipoCambio() {
       </div>
     </div>
   )
+}
+
+function reporteTiposCambio(lista, usuario) {
+  return reporte({
+    titulo: 'Tipo de Cambio US$ a S/',
+    archivo: 'Tipo_Cambio',
+    usuario,
+    secciones: [
+      {
+        titulo: 'Tipos de cambio registrados (referencia SUNAT)',
+        columnas: [col.texto('Fecha', 'fecha', '*', 16), col.num('Compra', 'compra', 'tc', '*', 14), col.num('Venta', 'venta', 'tc', '*', 14)],
+        filas: lista.map((r) => ({ ...r, fecha: fechaCorta(r.fecha) })),
+        vacio: 'No hay tipos de cambio registrados.',
+      },
+    ],
+  })
 }

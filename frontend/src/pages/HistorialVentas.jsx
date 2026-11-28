@@ -3,7 +3,9 @@ import { Ban, Calendar, Eye, History, Search } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
 import Comprobante from '../components/Comprobante'
+import ExportarTabla from '../components/ExportarTabla'
 import Modal, { claseInput } from '../components/Modal'
+import { col, reporte, sumar } from '../reportes/modelo'
 import { dinero, fechaHora, hoyLima, inicioDeMes, soles } from '../utils/formato'
 
 const PLAZO_DIAS = 7 // must match fn_plazo_anulacion_dias()
@@ -46,7 +48,7 @@ export default function HistorialVentas() {
   }
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div>
         <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
           <History className="w-6 h-6 text-blue-400" />
@@ -89,7 +91,7 @@ export default function HistorialVentas() {
           <option value="Pagada">Pagadas</option>
           <option value="Anulada">Anuladas</option>
         </select>
-        <div className="relative flex-1 min-w-56">
+        <div className="relative flex-1 min-w-0 basis-full sm:basis-56">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="search"
@@ -105,6 +107,16 @@ export default function HistorialVentas() {
       <Aviso tipo="ok" alCerrar={() => setOk('')}>
         {ok}
       </Aviso>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-400">
+          {ventas.length} comprobante{ventas.length === 1 ? '' : 's'}
+        </span>
+        <ExportarTabla
+          crear={(usuario) => reporteHistorial(ventas, { desde, hasta, estado, busqueda, usuario })}
+          deshabilitado={ventas.length === 0}
+        />
+      </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto shadow-xl">
         <table className="w-full text-left text-xs">
@@ -240,4 +252,35 @@ function ModalAnular({ venta, alCerrar, alAnular }) {
       </form>
     </Modal>
   )
+}
+
+function reporteHistorial(ventas, { desde, hasta, estado, busqueda, usuario }) {
+  const filtro = [estado && `Estado: ${estado}`, busqueda.trim() && `Búsqueda: "${busqueda.trim()}"`].filter(Boolean).join(' · ')
+  const pagadas = ventas.filter((v) => v.estado === 'Pagada')
+  return reporte({
+    titulo: 'Historial de Ventas',
+    archivo: 'Historial_Ventas',
+    desde,
+    hasta,
+    usuario,
+    orientacion: 'landscape',
+    secciones: [
+      {
+        titulo: filtro ? `Comprobantes (${filtro})` : 'Comprobantes',
+        columnas: [
+          col.texto('Comprobante', 'comprobante', 74, 16),
+          col.texto('Tipo', 'tipoComprobante', 42, 10),
+          col.texto('Fecha', 'fecha', 80, 18, { noWrap: true }),
+          col.texto('Cliente', 'cliente', '*', 36),
+          col.texto('Vendedor', 'vendedor', 90, 20),
+          col.num('Total', 'total', 'dinero', 64, 14),
+          col.num('Total (S/)', 'totalSoles', 'soles', 64, 14),
+          col.texto('Estado', 'estado', 50, 11),
+        ],
+        filas: ventas.map((v) => ({ ...v, fecha: fechaHora(v.fecha), total: { monto: v.total, moneda: v.moneda } })),
+        vacio: 'No hay ventas con esos filtros.',
+        totales: { comprobante: 'TOTAL PAGADAS', totalSoles: sumar(pagadas, 'totalSoles') },
+      },
+    ],
+  })
 }

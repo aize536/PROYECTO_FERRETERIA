@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Edit3, Plus, Tag } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
+import ExportarTabla from '../components/ExportarTabla'
 import Modal, { claseInput } from '../components/Modal'
+import { col, reporte } from '../reportes/modelo'
 import { etiquetaPromo, fechaCorta, hoyLima } from '../utils/formato'
 
 const TIPOS = [
@@ -97,7 +99,7 @@ export default function Promociones({ productos, catalogos }) {
   const porProducto = form.alcance === 'producto' || form.tipo === 'MONTO'
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
@@ -118,6 +120,13 @@ export default function Promociones({ productos, catalogos }) {
       </div>
 
       <Aviso alCerrar={() => setErrorLista('')}>{errorLista}</Aviso>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-400">
+          {lista.length} promocion{lista.length === 1 ? '' : 'es'} · {lista.filter((p) => p.vigente).length} vigente{lista.filter((p) => p.vigente).length === 1 ? '' : 's'}
+        </span>
+        <ExportarTabla crear={(usuario) => reportePromociones(lista, usuario)} deshabilitado={lista.length === 0} />
+      </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto shadow-xl">
         <table className="w-full text-left text-xs">
@@ -320,4 +329,34 @@ export default function Promociones({ productos, catalogos }) {
       )}
     </div>
   )
+}
+
+function reportePromociones(lista, usuario) {
+  return reporte({
+    titulo: 'Promociones y Descuentos',
+    archivo: 'Promociones',
+    usuario,
+    secciones: [
+      {
+        titulo: 'Promociones registradas',
+        columnas: [
+          col.texto('Promoción', 'nombre', '*', 34),
+          col.texto('Oferta', 'oferta', 56, 12),
+          col.texto('Aplica a', 'aplica', '*', 30),
+          col.texto('Inicio', 'inicio', 56, 12),
+          col.texto('Fin', 'fin', 56, 12),
+          col.texto('Estado', 'estado', 66, 14),
+        ],
+        filas: lista.map((p) => ({
+          nombre: p.nombre,
+          oferta: etiquetaPromo(p),
+          aplica: p.productoId ? p.producto : `Categoría ${p.categoria}`,
+          inicio: fechaCorta(p.fechaInicio),
+          fin: p.fechaFin ? fechaCorta(p.fechaFin) : 'Sin fin',
+          estado: p.vigente ? 'Vigente' : p.activo ? 'Fuera de fecha' : 'Desactivada',
+        })),
+        vacio: 'Aún no hay promociones.',
+      },
+    ],
+  })
 }

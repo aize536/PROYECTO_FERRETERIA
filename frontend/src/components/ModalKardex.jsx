@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import Aviso from './Aviso'
+import ExportarTabla from './ExportarTabla'
 import Modal from './Modal'
 import { api } from '../api/cliente'
+import { col, reporte } from '../reportes/modelo'
 import { dinero, fechaHora } from '../utils/formato'
 
 const ESTILO_TIPO = {
@@ -39,7 +41,8 @@ export default function ModalKardex({ producto, alCerrar }) {
           </span>
         </div>
 
-        <div className="flex gap-2 border-b border-slate-800">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-800">
+          <div className="flex gap-2 overflow-x-auto scrollbar-none">
           {[
             ['movimientos', 'Movimientos de stock'],
             ['precios', 'Historial de precios y costos'],
@@ -47,16 +50,18 @@ export default function ModalKardex({ producto, alCerrar }) {
             <button
               key={id}
               onClick={() => setPestana(id)}
-              className={`px-3 py-2 font-bold border-b-2 ${pestana === id ? 'border-blue-500 text-blue-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+              className={`px-3 py-2 font-bold border-b-2 whitespace-nowrap ${pestana === id ? 'border-blue-500 text-blue-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
             >
               {texto}
             </button>
           ))}
+          </div>
+          <ExportarTabla className="pb-2" crear={(usuario) => reporteKardex(producto, datos, pestana, usuario)} deshabilitado={!datos} />
         </div>
 
         <Aviso>{error}</Aviso>
 
-        <div className="max-h-[60vh] overflow-y-auto">
+        <div className="max-h-[60vh] overflow-auto">
           {datos && pestana === 'movimientos' && (
             <table className="w-full text-left">
               <thead className="text-slate-400 uppercase border-b border-slate-800 sticky top-0 bg-slate-900">
@@ -139,4 +144,62 @@ export default function ModalKardex({ producto, alCerrar }) {
       </div>
     </Modal>
   )
+}
+
+function reporteKardex(producto, datos, pestana, usuario) {
+  const m = producto.moneda
+  const din = (monto) => (monto === null || monto === undefined ? null : { monto, moneda: m })
+  const nombre = `${producto.nombre} (stock ${producto.stock} ${producto.abreviatura})`
+  const seccion =
+    pestana === 'movimientos'
+      ? {
+          titulo: `Movimientos de stock · ${nombre}`,
+          columnas: [
+            col.texto('Fecha', 'fecha', 80, 18, { noWrap: true }),
+            col.texto('Tipo', 'tipo', 52, 12),
+            col.num('Cantidad', 'cantidad', 'cantidad', 46, 11),
+            col.num('Stock', 'stockResultante', 'cantidad', 40, 10),
+            col.num('Costo lote', 'costoUnitario', 'dinero', 60, 13),
+            col.num('Costo prom.', 'costoPromedio', 'dinero', 60, 13),
+            col.texto('Referencia', 'referencia', '*', 32),
+            col.texto('Usuario', 'usuario', 80, 20),
+          ],
+          filas: datos.movimientos.map((mv) => ({
+            ...mv,
+            fecha: fechaHora(mv.fecha),
+            tipo: NOMBRE_TIPO[mv.tipo],
+            costoUnitario: din(mv.costoUnitario),
+            costoPromedio: din(mv.costoPromedio),
+            referencia: mv.referencia || mv.observacion || '—',
+          })),
+          vacio: 'Sin movimientos registrados.',
+        }
+      : {
+          titulo: `Historial de precios y costos · ${nombre}`,
+          columnas: [
+            col.texto('Fecha', 'fecha', 80, 18, { noWrap: true }),
+            col.num('Precio anterior', 'precioAnterior', 'dinero', 64, 15),
+            col.num('Precio nuevo', 'precioNuevo', 'dinero', 64, 15),
+            col.num('Costo anterior', 'costoAnterior', 'dinero', 64, 15),
+            col.num('Costo nuevo', 'costoNuevo', 'dinero', 64, 15),
+            col.texto('Motivo', 'motivo', '*', 30),
+            col.texto('Usuario', 'usuario', 80, 20),
+          ],
+          filas: datos.precios.map((h) => ({
+            ...h,
+            fecha: fechaHora(h.fecha),
+            precioAnterior: din(h.precioAnterior),
+            precioNuevo: din(h.precioNuevo),
+            costoAnterior: din(h.costoAnterior),
+            costoNuevo: din(h.costoNuevo),
+          })),
+          vacio: 'El precio y el costo no han cambiado desde que se registró el producto.',
+        }
+  return reporte({
+    titulo: pestana === 'movimientos' ? 'Kardex de Producto' : 'Historial de Precios',
+    archivo: `${pestana === 'movimientos' ? 'Kardex' : 'Historial_Precios'}_${producto.id}`,
+    usuario,
+    orientacion: 'landscape',
+    secciones: [seccion],
+  })
 }

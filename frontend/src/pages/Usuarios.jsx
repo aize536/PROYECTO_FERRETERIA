@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Edit3, KeyRound, Lock, Plus, Save, ShieldCheck, UserPlus, Users as IconoUsuarios } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
+import ExportarTabla from '../components/ExportarTabla'
 import Modal, { claseInput } from '../components/Modal'
 import { useSesion } from '../context/Sesion'
+import { col, reporte } from '../reportes/modelo'
 
 export default function Usuarios() {
   const [pestana, setPestana] = useState('usuarios')
@@ -28,7 +30,7 @@ export default function Usuarios() {
   }, [recargar])
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div>
         <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
           <ShieldCheck className="w-6 h-6 text-blue-400" />
@@ -129,13 +131,14 @@ function PestanaUsuarios({ usuarios, roles, alCambiar }) {
 
   return (
     <>
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <Aviso tipo="ok" alCerrar={() => setOk('')}>
           {ok}
         </Aviso>
+        <ExportarTabla className="ml-auto" crear={(usuario) => reporteUsuarios(usuarios, usuario)} deshabilitado={usuarios.length === 0} />
         <button
           onClick={() => abrir('nuevo')}
-          className="ml-auto px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2"
+          className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2"
         >
           <UserPlus className="w-4 h-4" /> NUEVO USUARIO
         </button>
@@ -441,4 +444,25 @@ function TarjetaRol({ rol, modulos, alGuardar, alCancelar }) {
       )}
     </section>
   )
+}
+
+function reporteUsuarios(usuarios, usuario) {
+  return reporte({
+    titulo: 'Usuarios del Sistema',
+    archivo: 'Usuarios',
+    usuario,
+    secciones: [
+      {
+        titulo: 'Usuarios registrados',
+        columnas: [
+          col.texto('Nombre', 'nombre', '*', 30),
+          col.texto('Correo', 'email', '*', 32),
+          col.texto('Rol', 'rol', 90, 20),
+          col.texto('Estado', 'estado', 60, 14),
+        ],
+        filas: usuarios.map((u) => ({ ...u, estado: u.activo ? 'Activo' : 'Desactivado' })),
+        vacio: 'No hay usuarios.',
+      },
+    ],
+  })
 }

@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { Edit3, Search, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
+import ExportarTabla from '../components/ExportarTabla'
 import Modal, { claseInput } from '../components/Modal'
+import { col, reporte } from '../reportes/modelo'
 
 const VACIO = { tipoDoc: 'DNI', numDoc: '', nombre: '', telefono: '', direccion: '', email: '' }
 
@@ -70,7 +72,7 @@ export default function Clientes({ clientes, alCambiar }) {
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) })
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
@@ -90,7 +92,8 @@ export default function Clientes({ clientes, alCambiar }) {
         </button>
       </div>
 
-      <div className="relative">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="relative flex-1">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
           type="text"
@@ -99,6 +102,8 @@ export default function Clientes({ clientes, alCambiar }) {
           onChange={(e) => setBusqueda(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
         />
+      </div>
+      <ExportarTabla crear={(usuario) => reporteClientes(filtrados, busqueda, usuario)} deshabilitado={filtrados.length === 0} />
       </div>
 
       <Aviso alCerrar={() => setErrorTabla('')}>{errorTabla}</Aviso>
@@ -261,4 +266,28 @@ export default function Clientes({ clientes, alCambiar }) {
       )}
     </div>
   )
+}
+
+function reporteClientes(clientes, busqueda, usuario) {
+  return reporte({
+    titulo: 'Directorio de Clientes',
+    archivo: 'Clientes',
+    usuario,
+    orientacion: 'landscape',
+    secciones: [
+      {
+        titulo: busqueda.trim() ? `Clientes (búsqueda: "${busqueda.trim()}")` : 'Clientes',
+        columnas: [
+          col.texto('Tipo', 'tipoDoc', 32, 8),
+          col.texto('N° documento', 'numDoc', 70, 16),
+          col.texto('Nombre / Razón social', 'nombre', '*', 38),
+          col.texto('Teléfono', 'telefono', 70, 14),
+          col.texto('Dirección', 'direccion', '*', 36),
+          col.texto('Correo electrónico', 'email', 130, 28),
+        ],
+        filas: clientes.map((c) => ({ ...c, telefono: c.telefono || '—', direccion: c.direccion || '—', email: c.email || '—' })),
+        vacio: 'No se encontraron clientes.',
+      },
+    ],
+  })
 }

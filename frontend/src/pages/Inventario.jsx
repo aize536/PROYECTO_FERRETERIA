@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Check, Edit3, History, Package, PackagePlus, Plus } from 'lucide-react'
 import { api } from '../api/cliente'
 import Aviso from '../components/Aviso'
+import ExportarTabla from '../components/ExportarTabla'
 import Modal, { claseInput } from '../components/Modal'
 import ModalIngreso from '../components/ModalIngreso'
 import ModalKardex from '../components/ModalKardex'
+import { col, reporte, sumar } from '../reportes/modelo'
 import { dinero, fechaHora, hoyLima, inicioDeMes } from '../utils/formato'
 
 const ICONOS = ['📦', '🔧', '🔨', '🛠️', '🪛', '🪚', '🧱', '🎨', '🖌️', '🚰', '⚡', '🔌', '💡', '📍', '🔩', '🧰']
@@ -99,7 +101,7 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) })
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
@@ -110,7 +112,7 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
             Productos, costos y stock. Cada entrada o salida queda en el kardex; los lotes nuevos se registran como ingreso de mercadería.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setIngresando(true)}
             className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-2"
@@ -128,7 +130,7 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-800 text-xs">
+      <div className="flex gap-2 border-b border-slate-800 text-xs overflow-x-auto scrollbar-none">
         {[
           ['productos', 'Productos'],
           ['ingresos', 'Ingresos de mercadería'],
@@ -136,7 +138,7 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
           <button
             key={id}
             onClick={() => setPestana(id)}
-            className={`px-4 py-2.5 font-bold border-b-2 ${pestana === id ? 'border-orange-500 text-orange-400 bg-orange-500/10' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+            className={`px-4 py-2.5 font-bold border-b-2 whitespace-nowrap ${pestana === id ? 'border-orange-500 text-orange-400 bg-orange-500/10' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
           >
             {texto}
           </button>
@@ -151,7 +153,11 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
       {pestana === 'ingresos' && <ListaIngresos version={ok} />}
 
       {pestana === 'productos' && (
-
+      <>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-400">{productos.length} productos registrados</span>
+        <ExportarTabla crear={(usuario) => reporteProductos(productos, usuario)} deshabilitado={productos.length === 0} />
+      </div>
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto shadow-xl">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
@@ -246,6 +252,7 @@ export default function Inventario({ productos, catalogos, alCambiar }) {
           </tbody>
         </table>
       </div>
+      </>
       )}
 
       {ingresando && (
@@ -393,10 +400,11 @@ function ListaIngresos({ version }) {
 
   return (
     <div className="space-y-3 text-xs">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input type="date" aria-label="Desde" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} className="bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 scheme-dark" />
         <span className="text-slate-500">a</span>
         <input type="date" aria-label="Hasta" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} className="bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 scheme-dark" />
+        <ExportarTabla className="ml-auto" crear={(usuario) => reporteIngresos(lista, desde, hasta, usuario)} deshabilitado={lista.length === 0} />
       </div>
       <Aviso alCerrar={() => setError('')}>{error}</Aviso>
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
@@ -436,4 +444,67 @@ function ListaIngresos({ version }) {
       </div>
     </div>
   )
+}
+
+const estadoProducto = (p) => (!p.activo ? 'Inactivo' : p.stock === 0 ? 'Agotado' : p.stock <= p.stockMinimo ? 'Stock crítico' : 'Disponible')
+
+function reporteProductos(productos, usuario) {
+  return reporte({
+    titulo: 'Catálogo de Productos',
+    archivo: 'Productos',
+    usuario,
+    orientacion: 'landscape',
+    secciones: [
+      {
+        titulo: 'Productos',
+        columnas: [
+          col.num('ID', 'id', 'entero', 26, 7),
+          col.texto('Producto', 'nombre', '*', 34),
+          col.texto('Categoría', 'categoria', 80, 18),
+          col.texto('Unidad', 'unidad', 70, 16),
+          col.num('Precio venta', 'precio', 'dinero', 66, 14),
+          col.num('Costo unit.', 'costo', 'dinero', 66, 14),
+          col.num('Stock', 'stock', 'cantidad', 44, 10),
+          col.num('Stock mín.', 'stockMinimo', 'cantidad', 48, 11),
+          col.texto('Estado', 'estado', 66, 14),
+        ],
+        filas: productos.map((p) => ({
+          ...p,
+          precio: { monto: p.precio, moneda: p.moneda },
+          costo: { monto: p.costo, moneda: p.moneda },
+          estado: estadoProducto(p),
+        })),
+        vacio: 'No hay productos registrados.',
+      },
+    ],
+  })
+}
+
+function reporteIngresos(lista, desde, hasta, usuario) {
+  return reporte({
+    titulo: 'Ingresos de Mercadería',
+    archivo: 'Ingresos_Mercaderia',
+    desde,
+    hasta,
+    usuario,
+    orientacion: 'landscape',
+    secciones: [
+      {
+        titulo: 'Ingresos registrados',
+        columnas: [
+          col.num('N°', 'id', 'entero', 30, 8),
+          col.texto('Fecha', 'fecha', 80, 18, { noWrap: true }),
+          col.texto('Proveedor', 'proveedor', '*', 30),
+          col.texto('Documento', 'documento', 80, 16),
+          col.texto('Productos', 'productos', '*', 40),
+          col.num('Unidades', 'unidades', 'cantidad', 50, 11),
+          col.texto('Registró', 'usuario', 90, 20),
+          col.texto('Observación', 'observacion', '*', 30),
+        ],
+        filas: lista.map((i) => ({ ...i, fecha: fechaHora(i.fecha), documento: i.documento || '—' })),
+        vacio: 'No hay ingresos en el periodo.',
+        totales: { id: 'TOTAL', unidades: sumar(lista, 'unidades') },
+      },
+    ],
+  })
 }
