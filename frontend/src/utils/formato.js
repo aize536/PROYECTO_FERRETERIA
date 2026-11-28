@@ -16,6 +16,24 @@ export const fechaHora = (iso) =>
     minute: '2-digit',
   })
 
+// Moment a report is generated, in Lima: "27/11/2026 07:21 PM".
+export function fechaHoraReporte(fecha = new Date()) {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONA_HORARIA,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .formatToParts(fecha)
+      .map((p) => [p.type, p.value]),
+  )
+  return `${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute} ${partes.dayPeriod.toUpperCase()}`
+}
+
 // "2026-11-13" -> "13/11/2026" without time zone shifts.
 export const fechaCorta = (iso) => iso.split('-').reverse().join('/')
 
