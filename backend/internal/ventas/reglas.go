@@ -245,20 +245,15 @@ func descuento(promo Promocion, p ProductoEnVenta, precio plataforma.Dinero, can
 	return 0
 }
 
-// ValidarEmision applies the fiscal rules before issuing the receipt.
+// ValidarEmision applies the fiscal rules before issuing the receipt,
+// delegating creation and validation to the Factory Method pattern.
 func ValidarEmision(s Solicitud, liq Liquidacion, c Contexto) error {
-	if s.TipoComprobante == Factura && (c.Cliente == nil || c.Cliente.TipoDoc != "RUC") {
-		return plataforma.Invalido("Las facturas requieren obligatoriamente un cliente con RUC (11 dígitos)")
+	factory, err := ObtenerComprobanteFactory(s.TipoComprobante)
+	if err != nil {
+		return err
 	}
-	if s.TipoComprobante == Boleta && c.Cliente == nil {
-		if s.Moneda != plataforma.PEN && c.TipoCambio <= 0 {
-			return plataforma.Invalido("No hay tipo de cambio registrado")
-		}
-		if plataforma.Convertir(liq.Total, s.Moneda, plataforma.PEN, c.TipoCambio) > MontoBoletaIdentificada {
-			return plataforma.Invalido("Las boletas mayores a S/ 700.00 deben identificar al cliente (DNI o RUC)")
-		}
-	}
-	return nil
+	comprobante := factory.CrearComprobante()
+	return comprobante.ValidarDatosCliente(c.Cliente, liq.Total, s.Moneda, c.TipoCambio)
 }
 
 // PagoAplicado is a payment as stored in venta_pago.
