@@ -85,6 +85,9 @@ export const api = {
   actualizarPromocion: (id, datos) => solicitar('PUT', `/promociones/${id}`, datos),
 
   clientes: () => solicitar('GET', '/clientes'),
+  // External registry lookup (Adapter pattern: SUNAT for RUC, RENIEC for DNI).
+  consultarDocumento: (tipoDoc, numDoc) =>
+    solicitar('GET', `/clientes/consulta/${encodeURIComponent(tipoDoc)}/${encodeURIComponent(numDoc)}`),
   crearCliente: (datos) => solicitar('POST', '/clientes', datos),
   actualizarCliente: (id, datos) => solicitar('PUT', `/clientes/${id}`, datos),
   eliminarCliente: (id) => solicitar('DELETE', `/clientes/${id}`),

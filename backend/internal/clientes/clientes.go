@@ -4,19 +4,36 @@ package clientes
 import (
 	"net/http"
 	"net/mail"
+	"os"
 	"regexp"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ferreteria/backend/internal/plataforma"
 )
 
-// Handler exposes the customer endpoints.
-type Handler struct{ db *pgxpool.Pool }
+// Handler exposes the customer endpoints and external registry lookup (Adapter).
+type Handler struct {
+	db     *pgxpool.Pool
+	sunat  ValidadorClienteService
+	reniec ValidadorClienteService
+}
 
-// NuevoHandler builds the customer handler.
-func NuevoHandler(db *pgxpool.Pool) *Handler { return &Handler{db: db} }
+// NuevoHandler builds the customer handler wired with the SUNAT and RENIEC adapters.
+func NuevoHandler(db *pgxpool.Pool) *Handler {
+	return NuevoHandlerConValidadores(
+		db,
+		NuevoSunatPadronAdapter(NuevoExternalSunatAPIClient(os.Getenv("SUNAT_API_URL"))),
+		NuevoReniecServiceAdapter(NuevoExternalReniecAPIClient(os.Getenv("RENIEC_API_URL"))),
+	)
+}
+
+// NuevoHandlerConValidadores permite inyectar implementaciones de ValidadorClienteService (DIP).
+func NuevoHandlerConValidadores(db *pgxpool.Pool, sunat, reniec ValidadorClienteService) *Handler {
+	return &Handler{db: db, sunat: sunat, reniec: reniec}
+}
 
 // Cliente is a customer: a person (DNI) or a company (RUC) (fn_clientes_listar).
 type Cliente struct {
@@ -81,6 +98,24 @@ func (d *Datos) Validar() error {
 		}
 	}
 	return nil
+}
+
+// ConsultarDocumento consulta los padrones externos (SUNAT para RUC o RENIEC
+// para DNI) usando el Patrón Adapter (GET /clientes/consulta/{tipoDoc}/{numDoc}).
+func (h *Handler) ConsultarDocumento(w http.ResponseWriter, r *http.Request) {
+	tipoDoc := chi.URLParam(r, "tipoDoc")
+	numDoc := chi.URLParam(r, "numDoc")
+	validador, err := SeleccionarValidador(tipoDoc, h.sunat, h.reniec)
+	if err != nil {
+		plataforma.ResponderError(w, r, err)
+		return
+	}
+	cliente, err := validador.ConsultarPorDocumento(r.Context(), numDoc)
+	if err != nil {
+		plataforma.ResponderError(w, r, err)
+		return
+	}
+	plataforma.ResponderJSON(w, http.StatusOK, cliente)
 }
 
 // Listar returns the active customers.

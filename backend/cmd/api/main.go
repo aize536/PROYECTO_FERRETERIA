@@ -144,6 +144,7 @@ func rutas(db *pgxpool.Pool, acceso *plataforma.Acceso) http.Handler {
 			r.With(permiso(promo)).Put("/promociones/{id}", promocionesH.Actualizar)
 
 			r.With(permiso(pos, cli)).Get("/clientes", clientesH.Listar)
+			r.With(permiso(pos, cli)).Get("/clientes/consulta/{tipoDoc}/{numDoc}", clientesH.ConsultarDocumento)
 			r.With(permiso(cli)).Post("/clientes", clientesH.Crear)
 			r.With(permiso(cli)).Put("/clientes/{id}", clientesH.Actualizar)
 			r.With(permiso(cli)).Delete("/clientes/{id}", clientesH.Eliminar)

@@ -13,6 +13,8 @@ export default function Clientes({ clientes, alCambiar }) {
   const [editando, setEditando] = useState(null) // null | 'nuevo' | client
   const [form, setForm] = useState(VACIO)
   const [error, setError] = useState('')
+  const [infoConsulta, setInfoConsulta] = useState('')
+  const [consultando, setConsultando] = useState(false)
   const [errorTabla, setErrorTabla] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [porEliminar, setPorEliminar] = useState(null)
@@ -25,7 +27,30 @@ export default function Clientes({ clientes, alCambiar }) {
   const abrir = (cliente) => {
     setForm(cliente === 'nuevo' ? VACIO : { ...cliente })
     setError('')
+    setInfoConsulta('')
     setEditando(cliente)
+  }
+
+  // Autocompletes name and address from SUNAT (RUC) or RENIEC (DNI) through
+  // the backend adapters (Adapter pattern).
+  const consultarPadron = async () => {
+    setError('')
+    setInfoConsulta('')
+    const largo = form.tipoDoc === 'DNI' ? 8 : 11
+    if (!new RegExp(`^\\d{${largo}}$`).test(form.numDoc)) {
+      setError(`Ingrese un ${form.tipoDoc} de ${largo} dígitos para consultar en ${form.tipoDoc === 'RUC' ? 'SUNAT' : 'RENIEC'}.`)
+      return
+    }
+    setConsultando(true)
+    try {
+      const res = await api.consultarDocumento(form.tipoDoc, form.numDoc)
+      setForm((prev) => ({ ...prev, nombre: res.nombre || prev.nombre, direccion: res.direccion || prev.direccion }))
+      setInfoConsulta(`Datos autocompletados desde ${res.fuente} (${res.estado}).`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setConsultando(false)
+    }
   }
 
   const guardar = async (e) => {
@@ -186,19 +211,34 @@ export default function Clientes({ clientes, alCambiar }) {
                 <label htmlFor="numDoc" className="block text-slate-400 mb-1">
                   N° Documento
                 </label>
-                <input
-                  id="numDoc"
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength={form.tipoDoc === 'DNI' ? 8 : 11}
-                  placeholder={form.tipoDoc === 'DNI' ? '8 dígitos...' : '11 dígitos...'}
-                  value={form.numDoc}
-                  onChange={(e) => setForm({ ...form, numDoc: e.target.value.replace(/\D/g, '') })}
-                  className={`${claseInput} font-mono`}
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="numDoc"
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={form.tipoDoc === 'DNI' ? 8 : 11}
+                    placeholder={form.tipoDoc === 'DNI' ? '8 dígitos...' : '11 dígitos...'}
+                    value={form.numDoc}
+                    onChange={(e) => setForm({ ...form, numDoc: e.target.value.replace(/\D/g, '') })}
+                    className={`${claseInput} font-mono`}
+                  />
+                  <button
+                    type="button"
+                    onClick={consultarPadron}
+                    disabled={consultando}
+                    className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-blue-300 font-semibold whitespace-nowrap border border-slate-700"
+                    title={`Consultar en ${form.tipoDoc === 'RUC' ? 'SUNAT' : 'RENIEC'}`}
+                  >
+                    {consultando ? 'Buscando…' : form.tipoDoc === 'RUC' ? 'SUNAT' : 'RENIEC'}
+                  </button>
+                </div>
               </div>
             </div>
+
+            <Aviso tipo="ok" alCerrar={() => setInfoConsulta('')}>
+              {infoConsulta}
+            </Aviso>
 
             <div>
               <label htmlFor="nombreCliente" className="block text-slate-400 mb-1">
