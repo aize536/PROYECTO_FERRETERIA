@@ -38,7 +38,8 @@ func main() {
 }
 
 func ejecutar() error {
-	cfg, err := plataforma.CargarConfig()
+	// Patrón Singleton: configuración global única y thread-safe.
+	cfg, err := plataforma.ObtenerConfiguracion()
 	if err != nil {
 		return err
 	}
@@ -46,14 +47,18 @@ func ejecutar() error {
 	ctx, cancelar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancelar()
 
-	db, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	// Patrón Singleton: instancia única del pool de conexiones a PostgreSQL.
+	dbPool, err := plataforma.GetInstance(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
-	if err := db.Ping(ctx); err != nil {
+	defer dbPool.Close()
+	if err := dbPool.Ping(ctx); err != nil {
 		return errors.New("no se pudo conectar a PostgreSQL: " + err.Error())
 	}
+	db := dbPool.Pool()
+	slog.Info("pool de PostgreSQL inicializado (Singleton)",
+		"maxConns", dbPool.MaxConns(), "minConns", dbPool.MinConns(), "igv", cfg.TasaIGV, "moneda", cfg.MonedaPorDefecto)
 
 	srv := &http.Server{
 		Addr:              cfg.DireccionHTTP,
