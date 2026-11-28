@@ -28,7 +28,7 @@ func NuevoHandler(db *pgxpool.Pool) *Handler {
 	return &Handler{
 		db:      db,
 		facade:  NuevaVentaFacade(db),
-		invoker: NuevoTransaccionInvoker(),
+		invoker: NuevoTransaccionInvokerConBitacora(NuevaBitacoraPGX(db)),
 	}
 }
 
@@ -323,7 +323,13 @@ func (h *Handler) Anular(w http.ResponseWriter, r *http.Request) {
 	plataforma.ResponderJSON(w, http.StatusOK, cmd.Resultado())
 }
 
-// Auditoria returns the audit log maintained by TransaccionInvoker (GET /ventas/auditoria).
-func (h *Handler) Auditoria(w http.ResponseWriter, _ *http.Request) {
-	plataforma.ResponderJSON(w, http.StatusOK, h.invoker.HistorialAuditoria())
+// Auditoria returns the most recent entries of the audit log that
+// TransaccionInvoker keeps in the auditoria_ventas table (GET /ventas/auditoria).
+func (h *Handler) Auditoria(w http.ResponseWriter, r *http.Request) {
+	bitacora, err := h.invoker.HistorialAuditoria(r.Context())
+	if err != nil {
+		plataforma.ResponderError(w, r, err)
+		return
+	}
+	plataforma.ResponderJSON(w, http.StatusOK, bitacora)
 }

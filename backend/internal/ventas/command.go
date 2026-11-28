@@ -2,10 +2,13 @@ package ventas
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ferreteria/backend/internal/plataforma"
 )
@@ -15,16 +18,84 @@ import (
 // ---------------------------------------------------------------------
 
 // RegistroAuditoria representa una entrada inmutable de bitácora generada por
-// TransaccionInvoker cada vez que se ejecuta o revierte un comando.
+// TransaccionInvoker cada vez que se ejecuta o revierte un comando. El orden
+// de los campos sigue al de fn_auditoria_ventas_listar.
 type RegistroAuditoria struct {
-	ID        int64     `json:"id"`
-	Operacion string    `json:"operacion"`
-	VentaID   int64     `json:"ventaId"`
-	UsuarioID int64     `json:"usuarioId"`
-	Motivo    string    `json:"motivo,omitempty"`
-	Estado    string    `json:"estado"`
-	Detalle   string    `json:"detalle,omitempty"`
-	Fecha     time.Time `json:"fecha"`
+	ID          int64     `json:"id"`
+	Operacion   string    `json:"operacion"`
+	VentaID     int64     `json:"ventaId"`
+	UsuarioID   int64     `json:"usuarioId"`
+	Motivo      string    `json:"motivo,omitempty"`
+	Estado      string    `json:"estado"`
+	Detalle     string    `json:"detalle,omitempty"`
+	Fecha       time.Time `json:"fecha"`
+	Comprobante string    `json:"comprobante,omitempty"`
+	Usuario     string    `json:"usuario,omitempty"`
+}
+
+// ---------------------------------------------------------------------
+// Bitácora de auditoría: dónde guarda el invocador sus registros
+// ---------------------------------------------------------------------
+
+// BitacoraAuditoria guarda y lista los registros de auditoría. El invocador
+// depende de esta abstracción (DIP): en producción se usa PostgreSQL y en
+// las pruebas unitarias una bitácora en memoria.
+type BitacoraAuditoria interface {
+	Registrar(ctx context.Context, reg RegistroAuditoria) (RegistroAuditoria, error)
+	Listar(ctx context.Context) ([]RegistroAuditoria, error)
+}
+
+// bitacoraMemoria conserva los registros en memoria (pruebas unitarias).
+type bitacoraMemoria struct {
+	mu        sync.Mutex
+	registros []RegistroAuditoria
+}
+
+func (b *bitacoraMemoria) Registrar(_ context.Context, reg RegistroAuditoria) (RegistroAuditoria, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	reg.ID = int64(len(b.registros) + 1)
+	reg.Fecha = time.Now()
+	b.registros = append(b.registros, reg)
+	return reg, nil
+}
+
+func (b *bitacoraMemoria) Listar(context.Context) ([]RegistroAuditoria, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	copia := make([]RegistroAuditoria, len(b.registros))
+	copy(copia, b.registros)
+	return copia, nil
+}
+
+// LimiteBitacora es la cantidad de registros recientes que devuelve Listar.
+const LimiteBitacora = 200
+
+// BitacoraPGX guarda la bitácora en la tabla auditoria_ventas, que es de solo
+// inserción: un trigger impide modificar o borrar registros.
+type BitacoraPGX struct{ db *pgxpool.Pool }
+
+// NuevaBitacoraPGX crea la bitácora respaldada por PostgreSQL.
+func NuevaBitacoraPGX(db *pgxpool.Pool) *BitacoraPGX { return &BitacoraPGX{db: db} }
+
+// Registrar inserta el registro con fn_auditoria_venta_registrar.
+func (b *BitacoraPGX) Registrar(ctx context.Context, reg RegistroAuditoria) (RegistroAuditoria, error) {
+	type guardado struct {
+		ID    int64
+		Fecha time.Time
+	}
+	g, err := plataforma.Uno[guardado](ctx, b.db, "No se pudo registrar la auditoría", "fn_auditoria_venta_registrar",
+		reg.Operacion, reg.VentaID, reg.UsuarioID, reg.Estado, reg.Motivo, reg.Detalle)
+	if err != nil {
+		return reg, err
+	}
+	reg.ID, reg.Fecha = g.ID, g.Fecha
+	return reg, nil
+}
+
+// Listar devuelve los registros más recientes con fn_auditoria_ventas_listar.
+func (b *BitacoraPGX) Listar(ctx context.Context) ([]RegistroAuditoria, error) {
+	return plataforma.Lista[RegistroAuditoria](ctx, b.db, "fn_auditoria_ventas_listar", LimiteBitacora)
 }
 
 // Command (OperacionVentaCommand) encapsula una operación transaccional del POS
@@ -187,18 +258,31 @@ func (c *AnulacionVentaCommand) DatosAuditoria() RegistroAuditoria {
 // ---------------------------------------------------------------------
 
 // TransaccionInvoker despacha comandos de venta/anulación, conserva la pila
-// histórica para reversiones (Undo) y mantiene una bitácora de auditoría
-// protegida contra concurrencia.
+// histórica para reversiones (Undo) y deja constancia de cada operación en
+// la bitácora de auditoría.
 type TransaccionInvoker struct {
 	mu        sync.Mutex
 	historial []Command
-	bitacora  []RegistroAuditoria
-	secuencia int64
+	bitacora  BitacoraAuditoria
 }
 
-// NuevoTransaccionInvoker inicializa el invocador de comandos.
+// NuevoTransaccionInvoker inicializa el invocador con una bitácora en memoria.
 func NuevoTransaccionInvoker() *TransaccionInvoker {
-	return &TransaccionInvoker{}
+	return NuevoTransaccionInvokerConBitacora(&bitacoraMemoria{})
+}
+
+// NuevoTransaccionInvokerConBitacora inicializa el invocador con la bitácora
+// indicada (en producción, BitacoraPGX sobre PostgreSQL).
+func NuevoTransaccionInvokerConBitacora(b BitacoraAuditoria) *TransaccionInvoker {
+	return &TransaccionInvoker{bitacora: b}
+}
+
+// auditar guarda el registro en la bitácora. Si la bitácora falla, la
+// operación ya ocurrió y no se deshace: el fallo queda en el log del servidor.
+func (inv *TransaccionInvoker) auditar(ctx context.Context, reg RegistroAuditoria) {
+	if _, err := inv.bitacora.Registrar(ctx, reg); err != nil {
+		slog.Error("no se pudo guardar la auditoría", "operacion", reg.Operacion, "venta", reg.VentaID, "error", err)
+	}
 }
 
 // EjecutarOperacion ejecuta el comando, registra el resultado en la bitácora
@@ -206,23 +290,19 @@ func NuevoTransaccionInvoker() *TransaccionInvoker {
 func (inv *TransaccionInvoker) EjecutarOperacion(ctx context.Context, cmd Command) error {
 	err := cmd.Execute(ctx)
 
-	inv.mu.Lock()
-	defer inv.mu.Unlock()
-	inv.secuencia++
 	reg := cmd.DatosAuditoria()
-	reg.ID = inv.secuencia
-	reg.Fecha = time.Now()
-
 	if err != nil {
 		reg.Estado = "ERROR"
 		reg.Detalle = err.Error()
-		inv.bitacora = append(inv.bitacora, reg)
+		inv.auditar(ctx, reg)
 		return err
 	}
 
 	reg.Estado = "EJECUTADO"
-	inv.bitacora = append(inv.bitacora, reg)
+	inv.auditar(ctx, reg)
+	inv.mu.Lock()
 	inv.historial = append(inv.historial, cmd)
+	inv.mu.Unlock()
 	return nil
 }
 
@@ -240,34 +320,26 @@ func (inv *TransaccionInvoker) DeshacerUltimaOperacion(ctx context.Context) erro
 
 	err := ultimo.Undo(ctx)
 
-	inv.mu.Lock()
-	defer inv.mu.Unlock()
-	inv.secuencia++
 	reg := ultimo.DatosAuditoria()
-	reg.ID = inv.secuencia
-	reg.Fecha = time.Now()
-
 	if err != nil {
 		// Restaurar en pila si no pudo deshacerse.
+		inv.mu.Lock()
 		inv.historial = append(inv.historial, ultimo)
+		inv.mu.Unlock()
 		reg.Estado = "ERROR_REVERSION"
 		reg.Detalle = err.Error()
-		inv.bitacora = append(inv.bitacora, reg)
+		inv.auditar(ctx, reg)
 		return err
 	}
 
 	reg.Estado = "REVERTIDO"
-	inv.bitacora = append(inv.bitacora, reg)
+	inv.auditar(ctx, reg)
 	return nil
 }
 
-// HistorialAuditoria devuelve una copia inmutable de los registros de auditoría.
-func (inv *TransaccionInvoker) HistorialAuditoria() []RegistroAuditoria {
-	inv.mu.Lock()
-	defer inv.mu.Unlock()
-	copia := make([]RegistroAuditoria, len(inv.bitacora))
-	copy(copia, inv.bitacora)
-	return copia
+// HistorialAuditoria devuelve los registros de la bitácora de auditoría.
+func (inv *TransaccionInvoker) HistorialAuditoria(ctx context.Context) ([]RegistroAuditoria, error) {
+	return inv.bitacora.Listar(ctx)
 }
 
 // CantidadEnHistorial indica cuántos comandos ejecutados permanecen en la pila.

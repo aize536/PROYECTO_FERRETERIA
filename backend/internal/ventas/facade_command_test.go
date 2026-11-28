@@ -261,7 +261,7 @@ func TestCommandRegistrarYDeshacerVentaConAuditoria(t *testing.T) {
 	if repo.ctx.Productos[1].Stock != 15 {
 		t.Fatalf("stock esperado 15 tras Undo, se obtuvo %d", repo.ctx.Productos[1].Stock)
 	}
-	bitacora := invoker.HistorialAuditoria()
+	bitacora, _ := invoker.HistorialAuditoria(context.Background())
 	if len(bitacora) != 2 || bitacora[0].Estado != "EJECUTADO" || bitacora[1].Estado != "REVERTIDO" {
 		t.Fatalf("bitácora de auditoría inesperada: %+v", bitacora)
 	}
@@ -303,7 +303,7 @@ func TestCommandAnulacionYReversionDeInventario(t *testing.T) {
 			repo.ctx.Productos[2].Stock, repo.ventas[ventaID].Estado)
 	}
 
-	bitacora := invoker.HistorialAuditoria()
+	bitacora, _ := invoker.HistorialAuditoria(context.Background())
 	if len(bitacora) != 3 || bitacora[1].Operacion != "ANULAR_VENTA" || bitacora[2].Estado != "REVERTIDO" {
 		t.Fatalf("auditoría inesperada: %+v", bitacora)
 	}
@@ -321,7 +321,7 @@ func TestCommandAnulacionMotivoCortoRegistraErrorAuditoria(t *testing.T) {
 	if invoker.CantidadEnHistorial() != 0 {
 		t.Fatalf("un comando fallido no debe apilarse en el historial Undo")
 	}
-	bitacora := invoker.HistorialAuditoria()
+	bitacora, _ := invoker.HistorialAuditoria(context.Background())
 	if len(bitacora) != 1 || bitacora[0].Estado != "ERROR" {
 		t.Fatalf("se esperaba registro ERROR en bitácora, se obtuvo %+v", bitacora)
 	}
