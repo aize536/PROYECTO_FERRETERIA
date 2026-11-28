@@ -150,7 +150,7 @@ export default function Dashboard({ irA }) {
   const totalSemana = semana.reduce((a, d) => a + d.total, 0)
 
   return (
-    <div className="flex-1 flex flex-col p-6 space-y-6 overflow-y-auto">
+    <div className="flex-1 flex flex-col p-4 sm:p-6 space-y-6 overflow-y-auto">
       <div>
         <h2 className="text-xl font-bold text-slate-100 flex items-center space-x-2">
           <LayoutDashboard className="w-6 h-6 text-orange-400" />

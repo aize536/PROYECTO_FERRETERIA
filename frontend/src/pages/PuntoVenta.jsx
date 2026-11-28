@@ -192,9 +192,9 @@ export default function PuntoVenta({ productos, clientes, catalogos, alVender, i
   const lineaDe = (id) => cotizacionVisible?.lineas.find((l) => l.productoId === id)
 
   return (
-    <div className="flex flex-1 h-full overflow-hidden">
+    <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
       {/* Catalog */}
-      <div className="flex-1 flex flex-col h-full border-r border-slate-800 bg-slate-950/50 p-4 space-y-4 overflow-hidden">
+      <div className="lg:flex-1 flex flex-col lg:h-full lg:min-w-0 lg:border-r border-slate-800 bg-slate-950/50 p-3 sm:p-4 space-y-4 lg:overflow-hidden">
         <div className="space-y-3">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -233,7 +233,7 @@ export default function PuntoVenta({ productos, clientes, catalogos, alVender, i
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1 pt-2 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 content-start">
+        <div className="lg:flex-1 lg:overflow-y-auto pr-1 pt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 content-start">
           {productosVisibles.length === 0 && (
             <p className="col-span-full text-center text-xs text-slate-500 py-10">No hay productos que coincidan.</p>
           )}
@@ -306,7 +306,7 @@ export default function PuntoVenta({ productos, clientes, catalogos, alVender, i
       </div>
 
       {/* Ticket */}
-      <div className="w-96 bg-slate-900 border-l border-slate-800 flex flex-col h-full shrink-0">
+      <div id="ticket-venta" className="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col lg:h-full shrink-0 scroll-mt-2">
         <div className="p-3 border-b border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <ShoppingCart className="w-5 h-5 text-blue-400" />
@@ -585,6 +585,17 @@ export default function PuntoVenta({ productos, clientes, catalogos, alVender, i
           alCerrar={() => setCobrando(false)}
         />
       )}
+      {/* Phones and tablets: the ticket sits below the catalog; this jumps to it */}
+      {carrito.length > 0 && (
+        <button
+          onClick={() => document.getElementById('ticket-venta')?.scrollIntoView({ behavior: 'smooth' })}
+          className="lg:hidden fixed bottom-4 right-4 z-30 px-4 py-3 rounded-full bg-emerald-500 text-slate-950 font-bold text-sm shadow-xl shadow-emerald-500/30 flex items-center gap-2"
+        >
+          <ShoppingCart className="w-5 h-5" />
+          Ver ticket ({carrito.reduce((n, l) => n + l.cantidad, 0)})
+        </button>
+      )}
+
       {comprobante && <Comprobante venta={comprobante} alCerrar={() => setComprobante(null)} />}
     </div>
   )
