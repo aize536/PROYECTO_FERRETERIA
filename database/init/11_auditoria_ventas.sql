@@ -23,7 +23,8 @@ CREATE INDEX IF NOT EXISTS idx_auditoria_ventas_venta ON auditoria_ventas(venta_
 CREATE OR REPLACE FUNCTION fn_auditoria_inmutable()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'La bitácora de auditoría es de solo inserción: no se puede % un registro', lower(TG_OP)
+  RAISE EXCEPTION 'La bitácora de auditoría es de solo inserción: no se puede % un registro',
+    CASE TG_OP WHEN 'DELETE' THEN 'borrar' ELSE 'modificar' END
     USING ERRCODE = 'P0001';
 END $$;
 
